@@ -7,7 +7,8 @@ import { getNotifPrefs, setNotifPrefsFromRemote } from './notif.js';
 
 const OUT_KEY = 'planner-outbox';
 const PULL_KEY = 'planner-lastpull';
-const DATA_STORES = ['tasks', 'notes', 'events', 'projects'];
+const DATA_STORES = ['tasks', 'notes', 'events', 'projects', 'regs'];
+const REGS_KEY = 'planner-regs-ok';
 
 let client = null;
 let session = null;
@@ -58,6 +59,8 @@ export async function initSync() {
   client = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'planner-auth' }
   });
+  // A versão 1.3 ignorava os registros novos vindos da nuvem: na primeira abertura da 2.0, baixa tudo de novo.
+  if (!localStorage.getItem(REGS_KEY)) { localStorage.removeItem(PULL_KEY); localStorage.setItem(REGS_KEY, '1'); }
   const { data } = await client.auth.getSession();
   session = data.session;
   client.auth.onAuthStateChange((_event, s) => { session = s; emit(); });
@@ -156,9 +159,22 @@ export async function syncNow() {
 
 const imgPath = (id) => `${session.user.id}/${id}.jpg`;
 
+// Envia em grupos separados: um problema nas imagens ou nos registros novos não segura as tarefas e a agenda.
 async function push() {
-  const entries = Object.entries(outbox);
-  if (!entries.length) return;
+  const all = Object.entries(outbox);
+  const groups = [all.filter(([, e]) => e.store !== 'images' && e.store !== 'regs')];
+  const imgs = all.filter(([, e]) => e.store === 'images'), rg = all.filter(([, e]) => e.store === 'regs');
+  for (let i = 0; i < imgs.length; i += 10) groups.push(imgs.slice(i, i + 10));
+  for (let i = 0; i < rg.length; i += 200) groups.push(rg.slice(i, i + 200));
+  let fail = null, failStore = '';
+  for (const g of groups) {
+    if (!g.length || (fail && g[0][1].store === failStore)) continue;
+    try { await pushGroup(g); emit(); } catch (e) { fail = fail || e; failStore = g[0][1].store; }
+  }
+  if (fail) throw fail;
+}
+
+async function pushGroup(entries) {
   const uid = session.user.id;
   const rows = [];
   const done = [];

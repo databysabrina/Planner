@@ -6,6 +6,33 @@ import { viewCloud, bindCloud, cloudActions, statusLine } from './cloud.js';
 import { viewHoje, viewTarefas, viewTarefa, viewNotas, viewConfig, CAT, NOTE_TYPES } from './views.js';
 import { viewAgenda, afterAgendaRender, agendaActions, eventForm } from './agenda.js';
 import { viewEstudos, viewProjeto, estudosActions, fabForEstudos, projectForm } from './estudos.js';
+import { FORMS, CAD, regs, regsActions } from './regs.js';
+import { viewEscola, viewTurma, viewAula, escolaActions } from './escola.js';
+import { viewRadar, viewErros, viewQuestoes, viewTempo, concursosActions, radarImports } from './concursos.js';
+import { viewCursos, viewCornell, cursosActions } from './cursos.js';
+import { viewBiblioteca, viewLivro, bibliotecaActions, bibImports, salvarPagina } from './biblioteca.js';
+import { viewFinancas, financasActions } from './financas.js';
+import { viewCadernos, viewCaderno, viewVida, viewBusca, vidaActions, addLista } from './vida.js';
+
+// Telas novas: o que desenhar, qual aba fica acesa e o que o botão + abre (null esconde o botão).
+const EST = { radar: [viewRadar, 'noticia'], erros: [viewErros, 'erro'], questoes: [viewQuestoes, 'questao'], tempo: [viewTempo, 'sessao'] };
+const TELAS = {
+  escola: { v: viewEscola, tab: 'escola', add: (r) => ({ calendario: 'letivo', banco: 'atividade' }[r.id] || 'turma') },
+  turma: { v: viewTurma, tab: 'escola', add: (r) => ({ entregas: 'entrega', obs: 'obs' }[r.p[2]] || null) },
+  aula: { v: viewAula, tab: 'escola', add: () => null },
+  cursos: { v: viewCursos, tab: 'cursos', add: (r) => ({ certificados: 'cert', cornell: 'cornell' }[r.id] || 'curso') },
+  cornell: { v: viewCornell, tab: 'cursos', add: () => null },
+  cadernos: { v: viewCadernos, tab: 'cadernos', add: () => 'indice' },
+  caderno: { v: viewCaderno, tab: 'cadernos', add: () => 'indice' },
+  biblioteca: { v: viewBiblioteca, tab: 'biblioteca', add: (r) => ({ '': 'livro', desejos: 'desejo' }[r.id || ''] || null) },
+  livro: { v: viewLivro, tab: 'biblioteca', add: () => null },
+  financas: { v: viewFinancas, tab: 'financas', add: (r) => (r.id === 'contas' ? 'conta' : 'gasto') },
+  vida: { v: viewVida, tab: 'vida', add: (r) => (r.id === 'semana' ? null : r.id === 'listas' ? 'lista' : 'habito') },
+  busca: { v: viewBusca, tab: 'busca', add: () => null }
+};
+const addKind = (r) => (r.name === 'estudos' && EST[r.id] ? EST[r.id][1] : TELAS[r.name]?.add(r));
+// No celular a barra tem cinco abas: as outras telas acendem "Cadernos".
+const NO_CEL = { tarefas: 'cadernos', notas: 'cadernos', cursos: 'cadernos', biblioteca: 'cadernos', financas: 'cadernos', vida: 'cadernos', busca: 'hoje' };
 
 const view = document.getElementById('view');
 const fab = document.getElementById('fab');
@@ -22,9 +49,10 @@ function route() {
   const raw = location.hash.replace(/^#\/?/, '') || 'hoje';
   const [path, qs] = raw.split('?');
   const parts = path.split('/');
-  return { name: parts[0], id: parts[1] ? decodeURIComponent(parts[1]) : null, q: new URLSearchParams(qs || ''), key: path };
+  return { name: parts[0], id: parts[1] ? decodeURIComponent(parts[1]) : null, p: parts.map(decodeURIComponent), q: new URLSearchParams(qs || ''), key: path };
 }
 let lastKey = '';
+let searchTimer;
 let navigatedInApp = false;
 
 const imgUrls = new Map();
@@ -64,22 +92,27 @@ async function render() {
     case 'tarefa': html = viewTarefa(S, findTask(r.id)); tab = 'tarefas'; break;
     case 'notas': html = viewNotas(S); break;
     case 'agenda': html = viewAgenda(); break;
-    case 'estudos': html = viewEstudos(); break;
+    case 'estudos': html = EST[r.id] ? EST[r.id][0](r) : viewEstudos(); break;
     case 'projeto': html = viewProjeto(S.projects.find((p) => p.id === r.id)); tab = 'estudos'; break;
     case 'config': html = viewConfig(S, await storageInfo(), await viewCloud()); tab = 'hoje'; break;
-    default: location.replace('#/hoje'); return;
+    default:
+      if (!TELAS[r.name]) { location.replace('#/hoje'); return; }
+      html = TELAS[r.name].v(r);
+      tab = TELAS[r.name].tab;
   }
 
   view.innerHTML = html;
   view.dataset.route = r.name;
   lastKey = r.key;
   view.scrollTop = same ? scroll : 0;
+  view.querySelectorAll('.chips').forEach((c) => { const on = c.querySelector('[aria-pressed="true"]'); if (on && c.scrollWidth > c.clientWidth) c.scrollLeft = on.offsetLeft - c.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; });
   document.querySelectorAll('#tabbar a').forEach((a) => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('active', on);
+    a.classList.toggle('active-cel', a.dataset.tab === NO_CEL[tab]);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  fab.hidden = r.name === 'tarefa' || r.name === 'config';
+  fab.hidden = r.name === 'tarefa' || r.name === 'config' || (!!TELAS[r.name] && !addKind(r));
   fillDrafts(view);
   bindViewInputs(r);
   if (r.name === 'config') bindCloud(view);
@@ -103,6 +136,25 @@ setRender(render);
 
 // Campos que salvam ao digitar/sair (não são cliques).
 function bindViewInputs(r) {
+  // Busca: redesenha enquanto digita, sem perder o cursor.
+  view.querySelectorAll('[data-search]').forEach((i) => i.addEventListener('input', () => {
+    S.q[i.dataset.search] = i.value;
+    const pos = i.selectionStart;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => render().then(() => { const n = view.querySelector(`[data-search="${i.dataset.search}"]`); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }), 180);
+  }));
+  view.querySelectorAll('[data-pick]').forEach((i) => i.addEventListener('change', () => { S.ui[i.dataset.pick] = i.value; savePrefs(); render(); }));
+  view.querySelectorAll('[data-q]').forEach((i) => { if (i.tagName === 'INPUT') i.addEventListener('change', () => { S.q[i.dataset.q] = i.value; render(); }); });
+  view.querySelectorAll('[data-import]').forEach((i) => i.addEventListener('change', async () => {
+    const f = i.files[0];
+    if (!f) return;
+    try { await { ...radarImports, ...bibImports }[i.dataset.import](f); render(); } catch (e) { toast(e.message || 'Não consegui ler o arquivo'); }
+    i.value = '';
+  }));
+  const chd = view.querySelector('#ch-date');
+  if (chd) chd.addEventListener('change', () => { if (chd.value) { S.chDate = chd.value; render(); } });
+  const nome = view.querySelector('#meu-nome');
+  if (nome) nome.addEventListener('change', () => { S.ui.nome = nome.value.trim(); savePrefs(); toast('Nome salvo'); });
   const desc = view.querySelector('#task-desc');
   if (desc) {
     desc.addEventListener('change', async () => {
@@ -148,7 +200,7 @@ function bindViewInputs(r) {
     imp.addEventListener('change', async () => {
       const file = imp.files[0];
       if (!file) return;
-      const ok = await confirmBox('Restaurar este backup vai substituir TODOS os dados atuais deste celular (tarefas, notas, agenda e estudos). Continuar?', { ok: 'Restaurar' });
+      const ok = await confirmBox('Restaurar este backup vai substituir TODOS os dados atuais deste celular (tarefas, notas, agenda, estudos e todos os cadernos). Continuar?', { ok: 'Restaurar' });
       if (!ok) { imp.value = ''; return; }
       try {
         await importBackup(JSON.parse(await file.text()));
@@ -174,7 +226,7 @@ function taskForm(t) {
     <div class="field">Categoria<div class="seg" role="group" aria-label="Categoria">${Object.entries(CAT).map(([k, v]) => `<button type="button" style="--c:${v.color}" aria-pressed="${d.cat === k}" data-cat="${k}">${v.label}</button>`).join('')}</div></div>
     <label class="field">Prazo (opcional)<input class="input" type="date" name="due" value="${esc(d.due)}"></label>
     ${editing ? '' : '<label class="field">Descrição (opcional)<textarea class="textarea" name="desc" rows="3" placeholder="Detalhes…" data-draft="task:new:desc"></textarea></label>'}
-    <label class="check" style="min-height:40px"><input type="checkbox" name="top" ${d.top ? 'checked' : ''} style="width:20px;height:20px;accent-color:#FFE45C"><span class="check-text">Prioridade do dia (aparece no topo da aba Hoje)</span></label>
+    <label class="check" style="min-height:40px"><input type="checkbox" name="top" ${d.top ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Prioridade do dia (aparece no topo da aba Hoje)</span></label>
     <button class="btn block" type="submit" style="--c:var(--orange)">${editing ? 'Salvar alterações' : 'Criar tarefa'}</button>
   </form>`);
   let cat = d.cat;
@@ -209,7 +261,7 @@ function closingModal(t, { edit = false } = {}) {
   const c = t.closing || { onde: '', para: '', obs: '' };
   const k = `close:${t.id}:`;
   const el = openSheet(`<form class="dialog" role="dialog" aria-label="Notas de encerramento">
-    <div class="dialog-bar"><span>[C:\\ENCERRAMENTO\\]</span><button type="button" data-close aria-label="Cancelar" style="background:none;border:0;color:inherit;font:inherit;min-width:32px;min-height:32px">×</button></div>
+    <div class="dialog-bar"><span>Encerramento</span><button type="button" data-close aria-label="Cancelar" style="background:none;border:0;color:inherit;font:inherit;min-width:32px;min-height:32px">×</button></div>
     <div class="dialog-body">
       <h2 class="h2" style="font-weight:800;line-height:1.15">${edit ? 'Notas de encerramento' : 'Antes de finalizar, registre:'}</h2>
       <p class="sub" style="margin:0">${esc(t.title)}</p>
@@ -287,10 +339,12 @@ function imageViewer(t, id) {
 function noteSheet(n) {
   let type = n.type;
   let pinned = !!n.pinned;
+  let cad = n.cad || 'bolso';
   const el = openSheet(`<form class="sheet" role="dialog" aria-label="Editar nota"><div class="grip"></div>
     <div class="row" style="justify-content:space-between"><h2 class="h2" style="font-weight:800">Nota</h2><span class="sub" style="margin:0;font-size:12px">${esc(stamp(n.updatedAt))}</span></div>
     <div class="composer-types" role="group" aria-label="Tipo">${Object.entries(NOTE_TYPES).map(([k, v]) => `<button type="button" class="fchip" style="--c:${v.c}" aria-pressed="${type === k}" data-type="${k}">${v.label}</button>`).join('')}</div>
     <label class="field"><span class="sr-only">Texto</span><textarea class="textarea" name="text" rows="4" required>${esc(n.text)}</textarea></label>
+    <div class="field">Caderno<div class="chips wrap" role="group" aria-label="Arquivar no caderno">${Object.entries(CAD).map(([k, c]) => `<button type="button" class="fchip sm" style="--c:${c.c}" aria-pressed="${cad === k}" data-cad="${k}">${c.nome}</button>`).join('')}</div></div>
     <button type="button" class="btn ghost" data-pin aria-pressed="${pinned}">${icon.pin(pinned)}<span>${pinned ? 'Fixada na aba Hoje' : 'Fixar na aba Hoje'}</span></button>
     <button class="btn block" type="submit" style="--c:var(--yellow)">Salvar</button>
     <div class="grid2"><button class="btn ghost sm" type="button" data-to-task="pessoal">Virar tarefa pessoal</button><button class="btn ghost sm" type="button" data-to-task="trabalho">Virar tarefa de trabalho</button></div>
@@ -299,6 +353,10 @@ function noteSheet(n) {
   el.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
     type = b.dataset.type;
     el.querySelectorAll('[data-type]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  }));
+  el.querySelectorAll('[data-cad]').forEach((b) => b.addEventListener('click', () => {
+    cad = b.dataset.cad;
+    el.querySelectorAll('[data-cad]').forEach((x) => x.setAttribute('aria-pressed', x === b));
   }));
   const pinBtn = el.querySelector('[data-pin]');
   pinBtn.addEventListener('click', () => {
@@ -311,7 +369,7 @@ function noteSheet(n) {
     e.preventDefault();
     const text = String(new FormData(form).get('text') || '').trim();
     if (!text) return;
-    Object.assign(n, { text, type, pinned });
+    Object.assign(n, { text, type, pinned, cad });
     await saveNote(n);
     closeSheet();
     render();
@@ -342,7 +400,9 @@ function quickAdd() {
       <button class="quick" type="button" style="--c:var(--orange)" data-q="task">Tarefa<span>com prazo e checklist</span></button>
       <button class="quick" type="button" style="--c:var(--lilac)" data-q="study">Estudos<span>projeto, disciplina, horário</span></button>
       <button class="quick" type="button" style="--c:var(--yellow)" data-q="note">Nota<span>lembrete ou prioridade</span></button>
+      ${[['turma', 'Aula', regs('turma').length ? 'planejar ou registrar' : 'cadastrar turma', 'aula'], ['erro', 'Erro', 'questão para rever', 'conc'], ['gasto', 'Gasto', 'meu ou do casal', 'curs'], ['indice', 'Página', 'índice do papel', 'leit']].map(([k, l, s, c]) => `<button class="quick" type="button" style="--c:var(--${c})" data-reg="${k}">${l}<span>${s}</span></button>`).join('')}
     </div></div>`);
+  el.querySelectorAll('[data-reg]').forEach((b) => b.addEventListener('click', () => { closeSheet(); if (b.dataset.reg === 'turma' && regs('turma').length) go('#/escola'); else FORMS[b.dataset.reg](undefined, {}); }));
   el.querySelector('[data-q="event"]').addEventListener('click', () => { closeSheet(); eventForm(null, todayISO()); });
   el.querySelector('[data-q="task"]').addEventListener('click', () => { closeSheet(); taskForm(); });
   el.querySelector('[data-q="study"]').addEventListener('click', () => { closeSheet(); if (S.projects.length) go('#/estudos'); else projectForm(); });
@@ -358,8 +418,17 @@ const actions = {
   ...cloudActions,
   ...agendaActions,
   ...estudosActions,
+  ...regsActions,
+  ...escolaActions,
+  ...concursosActions,
+  ...cursosActions,
+  ...bibliotecaActions,
+  ...financasActions,
+  ...vidaActions,
   'quick-add': (el, r) => {
-    if (r.name === 'tarefas') taskForm();
+    const k = addKind(r);
+    if (k) FORMS[k](undefined, { turma: r.id, caderno: r.name === 'caderno' ? r.id : '', casal: r.id === 'casal' ? '1' : '' });
+    else if (r.name === 'tarefas') taskForm();
     else if (r.name === 'agenda') eventForm(null, S.agCursor);
     else if (r.name === 'estudos' || r.name === 'projeto') fabForEstudos(r);
     else if (r.name === 'notas') { const i = view.querySelector('[data-form="add-note"] input[name="text"]'); if (i) i.focus(); }
@@ -437,6 +506,8 @@ document.addEventListener('click', async (e) => {
 
 // ---------------- Formulários da página ----------------
 document.addEventListener('submit', async (e) => {
+  const extra = e.target.closest('[data-pagina],[data-lista]');
+  if (extra) { e.preventDefault(); await (extra.dataset.lista ? addLista(extra) : salvarPagina(extra)); return; }
   const form = e.target.closest('[data-form]');
   if (!form) return;
   e.preventDefault();

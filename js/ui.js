@@ -67,7 +67,7 @@ export const icon = {
 };
 
 export const winBar = (label, color = 'var(--blue)', extra = '') =>
-  `<div class="win-bar" style="--c:${color}"><span>[C:\\${esc(label)}\\]</span>${extra}</div>`;
+  `<div class="win-bar" style="--c:${color}"><span>${esc(label)}</span>${extra}</div>`;
 
 // ---------- Folhas (sheets), diálogos e avisos ----------
 // Cada folha aberta cria uma entrada no histórico: assim o botão "voltar" do Android fecha a folha

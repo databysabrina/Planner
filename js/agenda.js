@@ -11,7 +11,7 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const sundayOf = (d) => addDays(d, -parseISO(d).getDay());
 export const longDate = (d) => { const x = parseISO(d); return `${WDL[x.getDay()]}, ${x.getDate()} de ${MON[x.getMonth()]}`; };
 
-const FILTERS = [['tudo', 'Tudo', 'var(--text)', 'var(--yellow)'], ['pessoal', 'Pessoal', 'var(--pink)'], ['trabalho', 'Trabalho', 'var(--blue)'], ['estudos', 'Estudos', 'var(--lilac)'], ['prazo', 'Prazos', 'var(--orange)']];
+const FILTERS = [['tudo', 'Tudo', 'var(--lilac)', 'var(--yellow)'], ['pessoal', 'Pessoal', 'var(--pink)'], ['trabalho', 'Trabalho', 'var(--blue)'], ['estudos', 'Estudos', 'var(--lilac)'], ['prazo', 'Prazos', 'var(--orange)']];
 const HOUR = 44, H0 = 6, H1 = 23;
 
 export function viewAgenda() {
@@ -23,11 +23,11 @@ export function viewAgenda() {
   else title = 'Programação';
 
   const header = `<div class="ag-head">
-    <div><div class="path">C:\\AGENDA\\${c.getFullYear()}\\</div><div class="ag-title">${esc(title)}</div></div>
+    <div><div class="path">Agenda ${c.getFullYear()}</div><div class="ag-title">${esc(title)}</div></div>
     <div class="row" style="gap:2px">
       ${v !== 'lista' ? `<button class="icon-btn" type="button" data-act="ag-prev" aria-label="Anterior">${icon.back}</button>
       <button class="icon-btn" type="button" data-act="ag-next" aria-label="Próximo" style="transform:scaleX(-1)">${icon.back}</button>` : ''}
-      <button class="btn ghost sm" type="button" data-act="ag-today" style="border-color:var(--yellow);color:var(--yellow)">Hoje</button>
+      <button class="btn ghost sm" type="button" data-act="ag-today" style="border-color:var(--yellow);color:var(--t-yellow)">Hoje</button>
     </div></div>
     <div class="seg" role="group" aria-label="Visão da agenda" style="--c:var(--blue)">${[['mes', 'Mês'], ['semana', 'Semana'], ['lista', 'Programação']].map(([id, l]) => `<button type="button" aria-pressed="${v === id}" data-act="ag-view" data-v="${id}">${l}</button>`).join('')}</div>
     <div class="chips" role="group" aria-label="Filtrar">${FILTERS.map(([id, l, col, dot]) => `<button type="button" class="fchip sm" style="--c:${col}" aria-pressed="${f === id}" data-act="ag-filter" data-v="${id}"><span class="dot" style="background:${dot || col}"></span>${l}</button>`).join('')}</div>`;
@@ -113,7 +113,7 @@ function listView(f) {
     const monthHead = x.getMonth() !== lastMonth ? `<div class="lmonth">${cap(MON[x.getMonth()])} ${x.getFullYear()}</div>` : '';
     lastMonth = x.getMonth();
     return `${monthHead}<div class="lday"><button type="button" class="ldate ${d === today ? 'today' : ''}" data-act="ag-day" data-date="${d}"><span>${WD3[x.getDay()]}</span><b>${x.getDate()}</b></button>
-      <div class="levs">${occ.filter((o) => o.date === d).map((o) => `<button type="button" class="lev" style="background:${o.color}" data-act="open-occ" data-kind="${o.kind}" data-id="${esc(o.id)}" data-date="${o.date}"><b>${esc(o.title)}</b><span>${esc(rangeLabel(o))}${o.kind === 'study' ? ' · ' + esc(o.sub) : ''}${o.place ? ' · ' + esc(o.place) : ''}</span></button>`).join('')}</div></div>`;
+      <div class="levs">${occ.filter((o) => o.date === d).map((o) => `<button type="button" class="lev" style="background:${o.color}" data-act="open-occ" data-kind="${o.kind}" data-id="${esc(o.id)}" data-date="${o.date}"><b>${esc(o.title)}</b><span>${esc(rangeLabel(o))}${o.sub ? ' · ' + esc(o.sub) : ''}${o.place ? ' · ' + esc(o.place) : ''}</span></button>`).join('')}</div></div>`;
   }).join('');
   return `<div class="list" style="gap:4px">${groups || '<div class="empty">Nada marcado nos próximos dias.</div>'}
     <button class="dashed" type="button" data-act="ag-more" style="margin-top:12px">Mostrar mais dias</button></div>`;
@@ -132,8 +132,8 @@ export function daySheet(d) {
     <div class="row" style="justify-content:space-between"><h2 class="h2" style="font-weight:800">${esc(longDate(d))}</h2>
     <button class="btn sm" type="button" style="--c:var(--blue)" data-new>+ Evento</button></div>
     ${items.length ? items.map((o) => `<button type="button" class="dayitem" data-kind="${o.kind}" data-id="${esc(o.id)}">
-      <span class="row" style="justify-content:space-between;gap:8px"><span class="due" style="color:var(--peach)">${esc(rangeLabel(o))}</span><span class="tag" style="--c:${o.color}">${esc(CAT_LABEL[o.cat])}</span></span>
-      <b>${esc(o.title)}</b>${o.kind === 'study' ? `<span class="sub" style="margin:0">${esc(o.sub)}</span>` : ''}${o.place ? `<span class="sub" style="margin:0">${esc(o.place)}</span>` : ''}</button>`).join('')
+      <span class="row" style="justify-content:space-between;gap:8px"><span class="due" style="color:var(--t-peach)">${esc(rangeLabel(o))}</span><span class="tag" style="--c:${o.color}">${esc(CAT_LABEL[o.cat])}</span></span>
+      <b>${esc(o.title)}</b>${o.sub ? `<span class="sub" style="margin:0">${esc(o.sub)}</span>` : ''}${o.place ? `<span class="sub" style="margin:0">${esc(o.place)}</span>` : ''}</button>`).join('')
     : '<div class="empty">Nada marcado neste dia.</div>'}
   </div>`);
   el.querySelector('[data-new]').addEventListener('click', () => { closeSheet(); eventForm(null, d); });
@@ -143,6 +143,7 @@ export function daySheet(d) {
 export function openOcc(kind, id, date) {
   if (kind === 'task') return go('#/tarefa/' + id);
   if (kind === 'study') return go('#/projeto/' + id);
+  if (kind === 'link') return go(id);
   const e = S.events.find((x) => x.id === id);
   if (e) eventSheet(e, date);
 }
@@ -155,7 +156,7 @@ function eventSheet(e, date) {
     <h2 class="h1" style="font-size:26px;margin:0;overflow-wrap:anywhere">${esc(e.title)}</h2>
     <div class="kv-lines">
       <div><b>${esc(longDate(date || e.date))}</b></div>
-      <div class="due" style="color:var(--peach)">${esc(rangeLabel({ start: e.start, end: e.end, kind: 'event' }))}</div>
+      <div class="due" style="color:var(--t-peach)">${esc(rangeLabel({ start: e.start, end: e.end, kind: 'event' }))}</div>
       ${e.repeat === 'weekly' ? `<div class="sub" style="margin:0">Repete toda ${esc(WDL[parseISO(e.date).getDay()].toLowerCase())}${e.until ? ' até ' + parseISO(e.until).toLocaleDateString('pt-BR') : ''}</div>` : ''}
       ${e.place ? `<a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="row" style="font-weight:800;gap:6px;min-height:40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${esc(e.place)}</a>` : ''}
       ${e.desc ? `<p class="desc">${esc(e.desc)}</p>` : ''}
@@ -189,11 +190,11 @@ export function eventForm(e, date) {
     <label class="field">Data<input class="input" type="date" name="date" value="${esc(d.date)}" required></label>
     <div class="grid2"><label class="field">Início<input class="input" type="time" name="start" value="${esc(d.start)}"></label><label class="field">Fim<input class="input" type="time" name="end" value="${esc(d.end)}"></label></div>
     <p class="sub" style="margin:-4px 0 0;font-size:12px">Sem horário = evento de dia inteiro.</p>
-    <label class="check" style="min-height:40px"><input type="checkbox" name="weekly" ${d.repeat === 'weekly' ? 'checked' : ''} style="width:20px;height:20px;accent-color:#8FD8E8"><span class="check-text">Repetir toda semana (ex.: aulas)</span></label>
+    <label class="check" style="min-height:40px"><input type="checkbox" name="weekly" ${d.repeat === 'weekly' ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Repetir toda semana (ex.: aulas)</span></label>
     <label class="field" data-until ${d.repeat === 'weekly' ? '' : 'hidden'}>Repetir até (opcional)<input class="input" type="date" name="until" value="${esc(d.until || '')}"></label>
     <label class="field">Endereço (opcional)<input class="input" name="place" value="${esc(d.place)}" placeholder="Rua, número, bairro ou sala" autocomplete="off" ${editing ? '' : `data-draft="${dr}place"`}></label>
     <label class="field">Descrição (opcional)<textarea class="textarea" name="desc" rows="3" placeholder="Pauta, o que levar…" ${editing ? '' : `data-draft="${dr}desc"`}>${esc(d.desc)}</textarea></label>
-    <p class="sub" id="ev-err" style="margin:0;color:var(--pink);font-weight:800" hidden></p>
+    <p class="sub" id="ev-err" style="margin:0;color:var(--t-pink);font-weight:800" hidden></p>
     <button class="btn block" type="submit" style="--c:var(--blue);--s:var(--pink)">${editing ? 'Salvar alterações' : 'Salvar evento'}</button>
   </form>`);
   let cat = d.cat;

@@ -1,7 +1,7 @@
 // Armazenamento local no celular (IndexedDB). Tudo fica salvo no aparelho, mesmo sem internet.
 const DB_NAME = 'planner';
-const DB_VERSION = 2;
-export const STORES = ['tasks', 'notes', 'images', 'events', 'projects'];
+const DB_VERSION = 3;
+export const STORES = ['tasks', 'notes', 'images', 'events', 'projects', 'regs'];
 
 let dbPromise;
 function open() {
@@ -66,10 +66,10 @@ const blobToDataURL = (blob) => new Promise((res, rej) => { const r = new FileRe
 const dataURLToBlob = async (url) => (await fetch(url)).blob();
 
 export async function exportBackup() {
-  const [tasks, notes, images, events, projects] = await Promise.all(STORES.map((s) => db.all(s)));
+  const [tasks, notes, images, events, projects, regs] = await Promise.all(STORES.map((s) => db.all(s)));
   const imgs = [];
   for (const im of images) imgs.push({ ...im, blob: undefined, dataURL: await blobToDataURL(im.blob) });
-  return { app: 'planner', version: 2, exportedAt: new Date().toISOString(), tasks, notes, events, projects, images: imgs };
+  return { app: 'planner', version: 3, exportedAt: new Date().toISOString(), tasks, notes, events, projects, regs, images: imgs };
 }
 
 export async function importBackup(data) {
@@ -79,7 +79,16 @@ export async function importBackup(data) {
     const { dataURL, ...rest } = im;
     images.push({ ...rest, blob: await dataURLToBlob(dataURL) });
   }
-  for (const s of STORES) await db.clear(s);
+  // Backup de uma versão antiga não tem os registros novos: nesse caso eles são mantidos,
+  // junto com as fotos e capas que usam.
+  const old = !Array.isArray(data.regs);
+  if (old) {
+    const used = new Set((await db.all('regs')).flatMap((r) => [r.img, r.capa]).filter(Boolean));
+    const got = new Set(images.map((i) => i.id));
+    for (const im of await db.all('images')) if (used.has(im.id) && !got.has(im.id)) images.push(im);
+  }
+  for (const s of STORES) if (!(old && s === 'regs')) await db.clear(s);
+  if (!old) await db.putMany('regs', data.regs);
   await db.putMany('tasks', data.tasks || []);
   await db.putMany('notes', data.notes || []);
   await db.putMany('events', data.events || []);

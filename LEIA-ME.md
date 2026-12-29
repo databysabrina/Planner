@@ -7,7 +7,7 @@ Tempo total: uns 10 minutos. Faça os passos 1 a 3 no computador e o passo 4 no 
 ## 1. Criar o repositório no GitHub
 1. Entre em https://github.com e clique em **New** (ou no **+** no canto superior → *New repository*).
 2. Em **Repository name**, escreva `planner`.
-3. Deixe marcado **Public**. O GitHub Pages gratuito exige isso. Só o código fica público; **suas tarefas e notas ficam apenas no seu celular** e nunca vão para o GitHub.
+3. Deixe marcado **Public**. O GitHub Pages gratuito exige isso. Só o código fica público; **seus registros ficam no seu aparelho** (e na sua nuvem, se você entrar com a conta em Ajustes) e nunca vão para o GitHub.
 4. Clique em **Create repository**.
 
 ## 2. Enviar os arquivos
@@ -37,11 +37,24 @@ Tempo total: uns 10 minutos. Faça os passos 1 a 3 no computador e o passo 4 no 
 - Para recuperar (celular novo, por exemplo): instale o app e use **Restaurar de um backup**.
 - O app avisa na aba Hoje quando faz mais de 14 dias desde o último backup.
 
-## Atualizações (próximas fases)
-Quando eu te mandar uma versão nova, repita o **passo 2** (enviar os arquivos novos por cima dos antigos e clicar em *Commit changes*). Seus dados não são apagados. O app se atualiza sozinho na próxima vez que você abrir com internet. Às vezes é preciso fechar e abrir de novo.
+## Atualizações
+Quem envia os arquivos novos ao repositório só precisa esperar 1 ou 2 minutos. No celular:
+1. **Antes de atualizar**, baixe um backup em **Hoje → engrenagem → Baixar backup agora**.
+2. Abra o app com internet, feche e abra de novo. Seus registros não são apagados.
+3. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **2.0**).
 
-### Como atualizar, passo a passo
-1. No GitHub, abra o repositório `planner` → **Add file** → **Upload files**.
-2. Arraste **todo o conteúdo** da pasta nova (arquivos e as pastas `css`, `js`, `icons`). Os arquivos com o mesmo nome são substituídos.
-3. Clique em **Commit changes** e espere 1 ou 2 minutos.
-4. No celular, abra o app com internet, feche e abra de novo. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **1.3**).
+Para enviar arquivos pelo site do GitHub: **Add file** → **Upload files**, arraste o conteúdo da pasta e clique em **Commit changes**.
+
+## O que há na versão 2.0
+- **Escola:** turmas, grade horária, planos, registro das aulas, entregas, chamada, observações, banco de atividades e calendário do bimestre.
+- **Concursos:** ficha, edital em tópicos, fichas de erros, placar de questões, cronômetro e Radar de notícias.
+- **Cadernos:** a estante que leva a Cursos, Biblioteca, Bolso, Vida, Finanças e ao índice do papel.
+
+## Trazer a biblioteca e o Radar
+1. Guarde no aparelho o arquivo de importação que você recebeu. **Não envie esse arquivo para o GitHub**, porque o repositório é público.
+2. No app, abra **Cadernos → Leituras → Biblioteca → Importar** e escolha o arquivo.
+3. Importar de novo não duplica os livros nem apaga o que você marcou.
+
+## Privacidade
+- Com a conta ligada em Ajustes, os registros novos também vão para a sua nuvem. Para estudantes, prefira o primeiro nome ou o número da chamada.
+- Nunca coloque backups ou arquivos de importação neste repositório.
