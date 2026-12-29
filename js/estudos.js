@@ -80,7 +80,7 @@ function visao(p) {
   <section class="win">${winBar('Horas por semana', 'var(--peach)')}
     <div class="win-body">${(p.subjects || []).length ? p.subjects.map((s) => {
       const m = (s.slots || []).reduce((a, sl) => a + Math.max(0, toMin(sl.end) - toMin(sl.start)), 0);
-      return `<div class="row" style="justify-content:space-between"><span class="row" style="gap:8px;min-width:0"><span class="abbr" style="background:${s.color}">${esc(s.abbr)}</span><span style="font-weight:700;overflow-wrap:anywhere">${esc(s.name)}</span></span><span class="due" style="color:var(--t-peach)">${fmtHours(m)}</span></div>`;
+      return `<div class="row" style="justify-content:space-between"><span class="row" style="gap:8px;min-width:0"><span class="abbr" style="background:${suave(s.color)}">${esc(s.abbr)}</span><span style="font-weight:700;overflow-wrap:anywhere">${esc(s.name)}</span></span><span class="due" style="color:var(--t-peach)">${fmtHours(m)}</span></div>`;
     }).join('') : '<p class="sub" style="margin:0">Nenhuma disciplina ainda.</p>'}</div>
   </section>`;
 }
@@ -88,7 +88,7 @@ function visao(p) {
 function disciplinas(p) {
   return `<div class="list cards">${(p.subjects || []).map((s) => `
     <button type="button" class="card" data-act="subj-edit" data-id="${s.id}" style="flex-direction:row;align-items:center;gap:12px">
-      <span class="abbr lg" style="background:${s.color}">${esc(s.abbr)}</span>
+      <span class="abbr lg" style="background:${suave(s.color)}">${esc(s.abbr)}</span>
       <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-weight:800;overflow-wrap:anywhere">${esc(s.name)}</span>
       <span style="font-size:12px;color:var(--muted)">${(s.slots || []).length ? s.slots.map((sl) => `${WD[sl.weekday]} ${sl.start}–${sl.end}`).join(' · ') : 'sem horário definido'}</span></span>
     </button>`).join('')}
@@ -107,7 +107,7 @@ function grade(p) {
       const here = slots.filter((x) => x.weekday === d && Math.floor(toMin(x.start) / 60) === h);
       if (!here.length) return '<span class="gcell"></span>';
       const f = here[0];
-      return `<span class="gcell on" style="background:${f.s.color}" title="${esc(f.s.name)} ${esc(f.start)}–${esc(f.end)}">${esc(f.s.abbr)}${here.length > 1 ? `<small>+${here.length - 1}</small>` : ''}</span>`;
+      return `<span class="gcell on" style="background:${suave(f.s.color)}" title="${esc(f.s.name)} ${esc(f.start)}–${esc(f.end)}">${esc(f.s.abbr)}${here.length > 1 ? `<small>+${here.length - 1}</small>` : ''}</span>`;
     }).join('');
     rows += `<div class="grow" style="--n:${days.length}"><span class="gtime">${h}h</span>${cells}</div>`;
   }
@@ -116,7 +116,7 @@ function grade(p) {
       <div class="grow ghead" style="--n:${days.length}"><span></span>${days.map((d) => `<span>${WD[d].toUpperCase()}</span>`).join('')}</div>
       ${rows}
     </div>
-    <div class="legend" style="padding:0 12px 12px">${p.subjects.filter((s) => (s.slots || []).length).map((s) => `<span style="--c:${s.color}">${esc(s.abbr)} = ${esc(s.name)}</span>`).join('')}</div>
+    <div class="legend" style="padding:0 12px 12px">${p.subjects.filter((s) => (s.slots || []).length).map((s) => `<span style="--c:${suave(s.color)}">${esc(s.abbr)} = ${esc(s.name)}</span>`).join('')}</div>
   </section>`;
 }
 

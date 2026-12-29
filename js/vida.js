@@ -1,20 +1,8 @@
 // Estante dos cadernos, índice do papel, hábitos, humor, listas, fechamento da semana, flor do dia e busca.
 import { esc, uid, icon, todayISO, addDays, parseISO, go } from './ui.js';
-import { S, saveItem, rerender, weekStartMon } from './core.js';
+import { S, saveItem, rerender, weekStartMon, suave } from './core.js';
 import { regs, reg, saveReg, delReg, formSheet, simpleForm, FORMS, CAD, head, win, empty, back, bar, btnNew, editBtn, abas, filtros, search, photo, plural, norm, brDate, dm, diaReg, WD } from './regs.js';
-import { errosHoje } from './concursos.js';
-import { cena } from './cena.js';
 
-// ---------- Flor do dia ----------
-const PET = [['aula', 'Sala de aula'], ['conc', 'Concurso'], ['curs', 'Cursos'], ['leit', 'Leituras'], ['vida', 'Vida']];
-export function topoHoje(dia, texto, aviso) {
-  const f = diaReg().flor, n = PET.filter(([k]) => f[k]).length, rev = errosHoje().length, tipo = S.ui.cena === 'montanha' ? 'montanha' : 'jardim';
-  return `<section class="hero">${cena(tipo, PET.map(([k]) => f[k]))}
-  <div class="hero-t"><div><div class="path">${esc(dia)}, ${esc(texto)}</div><h1 class="h1">${esc(saudacao())}</h1></div><a class="icon-btn vidro" href="#/config" aria-label="Ajustes e backup">${icon.gear}</a></div>
-  <div class="hero-b"><span class="vidro pilula">${esc(aviso)}</span><button type="button" class="vidro pilula" data-act="cena" data-v="${tipo === 'jardim' ? 'montanha' : 'jardim'}">${tipo === 'jardim' ? 'Ver montanha' : 'Ver jardim'}</button></div></section>
-  <section class="flor"><b>${n === 5 ? 'Jardim completo! <i>Pode descansar.</i>' : `<i>${n} de 5</i> flores abertas hoje`}</b><p class="sub m0">Cada registro abre a flor do assunto. Fez no papel? Toque nela.</p><div class="canteiro">${PET.map(([k, l]) => `<button type="button" style="--c:var(--${k})" aria-pressed="${!!f[k]}" data-act="petala" data-v="${k}"><span class="flor-i" aria-hidden="true"><svg viewBox="-20 -20 40 40">${[0, 72, 144, 216, 288].map((x) => `<ellipse cy="-9" rx="6.500" ry="9" transform="rotate(${x})"/>`).join('')}<circle r="4.500"/></svg></span>${l}</button>`).join('')}</div></section>
-  <div class="atalhos"><button type="button" class="btn ghost sm" data-act="go" data-v="#/busca">Buscar em tudo</button>${rev ? `<button type="button" class="btn sm" style="--c:var(--conc)" data-act="go" data-v="#/estudos/erros">${plural(rev, 'erro', 'erros')} para revisar</button>` : ''}<button type="button" class="btn ghost sm" data-act="go" data-v="#/vida">Hábitos e humor</button>${[0, 5, 6].includes(new Date().getDay()) && !reg('sem-' + weekStartMon(todayISO())) ? '<button type="button" class="btn sm" style="--c:var(--vida)" data-act="go" data-v="#/vida/semana">Fechar a semana</button>' : ''}</div>`;
-}
 export const saudacao = () => { const h = new Date().getHours(); return `${h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${S.ui.nome ? ', ' + S.ui.nome : ''}`; };
 
 // ---------- Estante dos cadernos ----------
@@ -53,8 +41,8 @@ simpleForm('indice', { novo: 'Página do caderno', editar: 'Editar página', col
 
 // ---------- Vida ----------
 const V = 'var(--vida)';
-const HUMOR = [['1', 'Difícil', '#cbc5ec'], ['2', 'Baixo', '#b4d0ea'], ['3', 'Ok', '#f0dc94'], ['4', 'Bom', '#b9dab0'], ['5', 'Ótimo', '#f3b9b5']];
-const rosto = (n) => `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="${HUMOR[n - 1][2]}" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="13" r="1.6" fill="currentColor"/><circle cx="20.5" cy="13" r="1.6" fill="currentColor"/><path d="${['M10.5 22.5q5.5-6 11 0', 'M11 21.5q5-3 10 0', 'M11 20.5h10', 'M11 19.5q5 4 10 0', 'M10 18q6 9 12 0z'][n - 1]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const HUMOR = [['1', 'Difícil', '#cbc5ec'], ['2', 'Baixo', '#b4d0ea'], ['3', 'Ok', '#f0dc94'], ['4', 'Bom', '#b9dab0'], ['5', 'Ótimo', '#f3b9b5']];
+export const rosto = (n) => `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="${HUMOR[n - 1][2]}" stroke="#23304a" stroke-width="1.6"/><circle cx="11.5" cy="13" r="1.6" fill="#23304a"/><circle cx="20.5" cy="13" r="1.6" fill="#23304a"/><path d="${['M10.5 22.5q5.5-6 11 0', 'M11 21.5q5-3 10 0', 'M11 20.5h10', 'M11 19.5q5 4 10 0', 'M10 18q6 9 12 0z'][n - 1]}" fill="none" stroke="#23304a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function viewVida(r) {
   const sub = r.id || '', tabs = abas('#/vida', [['', 'Hábitos e humor'], ['listas', 'Listas'], ['semana', 'Fechar a semana']], sub, V), k = 'Caderno planner';
   if (sub === 'listas') return head(k, 'Listas', '', btnNew('lista', 'Lista', V)) + tabs + listas();
@@ -64,8 +52,8 @@ export function viewVida(r) {
   const ini = today.slice(0, 8) + '01', fim = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate(), off = parseISO(ini).getDay();
   return `${head(k, 'Vida', '', btnNew('habito', 'Hábito', V))}${tabs}
   ${win('Como foi seu dia?', V, `<div class="humores">${HUMOR.map(([v, l]) => `<button type="button" aria-pressed="${dia.humor === v}" data-act="humor" data-v="${v}">${rosto(v)}<span>${l}</span></button>`).join('')}</div>${dia.nota ? `<p class="desc">${esc(dia.nota)}</p>` : ''}<button class="link-btn" type="button" data-act="dia-nota">${dia.nota ? 'Editar a frase do dia' : 'Escrever uma frase sobre o dia'}</button>`)}
-  ${win('Hábitos', V, hs.length ? `<div class="hab hab-h"><span></span>${sete.map((d) => `<small>${WD[parseISO(d).getDay()]}</small>`).join('')}</div>${hs.map((h) => `<div class="hab"><button type="button" class="hab-n" data-act="reg" data-kind="habito" data-id="${h.id}"><b>${esc(h.nome)}</b><small>${seq(h) > 1 ? seq(h) + ' dias seguidos' : ''}</small></button>${sete.map((d) => { const on = !!reg('dia-' + d)?.hab?.[h.id]; return `<button type="button" class="ck ${on ? 'on' : ''}" style="--c:${h.color || V}" aria-pressed="${on}" data-act="hab" data-id="${h.id}" data-date="${d}" aria-label="${esc(h.nome)}, ${brDate(d)}">${icon.check}</button>`; }).join('')}</div>`).join('')}` : '<p class="sub m0">Comece com um ou dois: beber água, ler 20 minutos, caminhar.</p>')}
-  ${win('Humor do mês', V, `<div class="mapa">${WD.map((d) => `<small>${d}</small>`).join('')}${'<span></span>'.repeat(off)}${[...Array(fim)].map((_, i) => { const d = ini.slice(0, 8) + String(i + 1).padStart(2, '0'), x = reg('dia-' + d), h = x?.humor; return `<span class="mdia" style="${h ? `background:${HUMOR[h - 1][2]}` : ''}" title="${esc([brDate(d), h && HUMOR[h - 1][1], x?.nota].filter(Boolean).join(': '))}">${i + 1}</span>`; }).join('')}</div><div class="legend">${HUMOR.map(([, l, c]) => `<span style="--c:${c}">${l}</span>`).join('')}</div>`)}`;
+  ${win('Hábitos', V, hs.length ? `<div class="hab hab-h"><span></span>${sete.map((d) => `<small>${WD[parseISO(d).getDay()]}</small>`).join('')}</div>${hs.map((h) => `<div class="hab"><button type="button" class="hab-n" data-act="reg" data-kind="habito" data-id="${h.id}"><b>${esc(h.nome)}</b><small>${seq(h) > 1 ? seq(h) + ' dias seguidos' : ''}</small></button>${sete.map((d) => { const on = !!reg('dia-' + d)?.hab?.[h.id]; return `<button type="button" class="ck ${on ? 'on' : ''}" style="--c:${h.color ? suave(h.color) : V}" aria-pressed="${on}" data-act="hab" data-id="${h.id}" data-date="${d}" aria-label="${esc(h.nome)}, ${brDate(d)}">${icon.check}</button>`; }).join('')}</div>`).join('')}` : '<p class="sub m0">Comece com um ou dois: beber água, ler 20 minutos, caminhar.</p>')}
+  ${win('Humor do mês', V, `<div class="mapa">${WD.map((d) => `<small>${d}</small>`).join('')}${'<span></span>'.repeat(off)}${[...Array(fim)].map((_, i) => { const d = ini.slice(0, 8) + String(i + 1).padStart(2, '0'), x = reg('dia-' + d), h = x?.humor; return `<span class="mdia" style="${h ? `background:${HUMOR[h - 1][2]};color:#23304a` : ''}" title="${esc([brDate(d), h && HUMOR[h - 1][1], x?.nota].filter(Boolean).join(': '))}">${i + 1}</span>`; }).join('')}</div><div class="legend">${HUMOR.map(([, l, c]) => `<span style="--c:${c}">${l}</span>`).join('')}</div>`)}`;
 }
 function listas() {
   const all = regs('lista').sort((a, b) => b.updatedAt - a.updatedAt);
@@ -96,7 +84,7 @@ FORMS.semana = (s) => {
     }
   });
 };
-simpleForm('habito', { novo: 'Novo hábito', editar: 'Editar hábito', color: V, fields: [{ n: 'nome', l: 'Hábito', req: 1, ph: 'Ex.: Ler 20 minutos' }, { n: 'color', l: 'Cor', t: 'color' }] });
+simpleForm('habito', { novo: 'Novo hábito', editar: 'Editar hábito', color: V, fields: [{ n: 'nome', l: 'Hábito', req: 1, ph: 'Ex.: Ler' }, { n: 'meta', l: 'Meta por dia', t: 'num', ph: 'Opcional', hint: 'Deixe 0 para só marcar como feito.' }, { n: 'un', l: 'Contar em', ph: 'páginas, minutos' }, { n: 'color', l: 'Cor', t: 'color' }] });
 FORMS.lista = (l) => formSheet({
   title: l ? 'Editar lista' : 'Nova lista', color: V, data: l ? { nome: l.nome, txt: (l.itens || []).map((i) => i.t).join('\n') } : {}, draft: l ? '' : 'novo:lista', fields: [{ n: 'nome', l: 'Nome', req: 1, ph: 'Ex.: Mercado' }, { n: 'txt', l: 'Itens, um por linha', t: 'area', rows: 6 }],
   onSave: async (o) => { const v = [...(l?.itens || [])]; const itens = o.txt.split('\n').map((x) => x.trim()).filter(Boolean).map((t) => { const i = v.findIndex((x) => x.t === t); return i >= 0 ? v.splice(i, 1)[0] : { id: uid(), t, ok: false }; }); await saveReg('lista', Object.assign(l || {}, { nome: o.nome, itens })); },
@@ -116,6 +104,8 @@ const BUSCA = {
   achado: ['Concurso encontrado', (r) => [r.titulo, [r.cargo, r.obs]], () => '#/estudos/procurar'],
   bnota: ['Anotação do Banrisul', (r) => [r.titulo, r.linhas], () => '#/estudo/caderno'],
   bmapa: ['Mapa mental', (r) => [r.titulo, [r.txt]], () => '#/estudo/mapas'],
+  objetivo: ['Meta', (r) => [r.nome, [r.un]], () => '#/hoje'],
+  visao: ['Mural de sonhos', (r) => [r.titulo, []], () => '#/hoje'],
   curso: ['Curso', (r) => [r.nome, [r.inst, r.obs]], () => '#/cursos'],
   cert: ['Certificado', (r) => [r.nome, [r.inst]], () => '#/cursos/certificados'],
   cornell: ['Resumo', (r) => [r.titulo, [r.pistas, r.notas, r.resumo]], (r) => '#/cornell/' + r.id],
@@ -149,7 +139,7 @@ export function viewBusca() {
 export const vidaActions = {
   petala: async (el) => { const d = diaReg(); d.flor[el.dataset.v] = !d.flor[el.dataset.v]; await saveReg('dia', d); rerender(); },
   humor: async (el) => { const d = diaReg(); d.humor = d.humor === el.dataset.v ? '' : el.dataset.v; d.flor.vida = true; await saveReg('dia', d); rerender(); },
-  hab: async (el) => { const d = diaReg(el.dataset.date); d.hab[el.dataset.id] = !d.hab[el.dataset.id]; if (el.dataset.date === todayISO()) d.flor.vida = true; await saveReg('dia', d); rerender(); },
+  hab: async (el) => { const d = diaReg(el.dataset.date); d.hab[el.dataset.id] = !d.hab[el.dataset.id]; if (d.prog) d.prog[el.dataset.id] = 0; if (el.dataset.date === todayISO()) d.flor.vida = true; await saveReg('dia', d); rerender(); },
   'dia-nota': () => { const d = diaReg(); formSheet({ title: 'Frase do dia', color: V, data: d, fields: [{ n: 'nota', l: 'Uma frase basta', t: 'area' }], onSave: async (o) => { d.nota = o.nota; d.flor.vida = true; await saveReg('dia', d); } }); },
   'lista-ok': async (el) => { const l = reg(el.dataset.id), i = l.itens.find((x) => x.id === el.dataset.i); i.ok = !i.ok; await saveReg('lista', l); rerender(); },
   'lista-del': async (el) => { const l = reg(el.dataset.id); l.itens = l.itens.filter((x) => x.id !== el.dataset.i); await saveReg('lista', l); rerender(); },

@@ -41,12 +41,15 @@ Tempo total: uns 10 minutos. Faça os passos 1 a 3 no computador e o passo 4 no 
 Quem envia os arquivos novos ao repositório só precisa esperar 1 ou 2 minutos. No celular:
 1. **Antes de atualizar**, baixe um backup em **Hoje → engrenagem → Baixar backup agora**.
 2. Abra o app com internet, feche e abra de novo. Seus registros não são apagados.
-3. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **2.1**).
+3. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **2.2**).
 
 Para enviar arquivos pelo site do GitHub: **Add file** → **Upload files**, arraste o conteúdo da pasta e clique em **Commit changes**.
 
-## O que há na versão 2.1
-- **Tema Jardim:** a paisagem de Hoje muda com a hora e as flores abrem conforme os registros. Há também a paisagem Montanha.
+## O que há na versão 2.2
+- **Aparência:** tema noturno, com opção de claro ou de seguir o sol, em **Ajustes**. A paisagem de Hoje passa por amanhecer, dia, pôr do sol e noite.
+- **Hoje interativo:** hábitos que florescem, copo de água, árvore que cresce, respiração guiada, sono, equilíbrio, constância, metas, mural de sonhos e uma estante com livros que abrem. Em **Ajustes** você escolhe o que aparece.
+- **Adicionar escrevendo:** "dentista quinta 15h" vira evento; sem hora, vira tarefa.
+- **Agenda:** na visão Semana, segure um evento e arraste para mudar o dia ou a hora.
 - **Menu no celular:** o botão **Menu**, na barra de baixo, abre todas as abas.
 - **Concursos:** caderno de estudo do Banrisul (conceitos, questões comentadas, simulados, tira-dúvidas, mapas mentais, anotações e materiais), busca por concursos novos, ficha, edital em tópicos, fichas de erros, placar e cronômetro.
 - **Escola:** turmas, grade horária, planos, registro das aulas, entregas, chamada, observações, banco de atividades e calendário do bimestre.

@@ -88,7 +88,7 @@ function weekView(cur, f) {
       clusterEnd = Math.max(clusterEnd, e);
     });
     flush();
-    return `<div class="wkcol ${d === today ? 'is-today' : ''}">${placed.map(({ o, s, e, lane, n }) => {
+    return `<div class="wkcol ${d === today ? 'is-today' : ''}" data-date="${d}">${placed.map(({ o, s, e, lane, n }) => {
       const top = Math.max(0, (s - H0 * 60) / 60 * HOUR), h = Math.max(20, (e - s) / 60 * HOUR - 2);
       return `<button type="button" class="wkev" style="top:${top}px;height:${h}px;left:calc(${lane / n * 100}% + 1px);width:calc(${100 / n}% - 2px);background:${o.color}" data-act="open-occ" data-kind="${o.kind}" data-id="${esc(o.id)}" data-date="${o.date}">${esc(o.title)}</button>`;
     }).join('')}</div>`;
@@ -99,7 +99,7 @@ function weekView(cur, f) {
     <div class="wk-head"><span></span>${days.map((d) => `<button type="button" class="wk-day" data-act="ag-day" data-date="${d}"><span>${WD3[parseISO(d).getDay()]}</span><b class="${d === today ? 'today' : ''}">${parseISO(d).getDate()}</b></button>`).join('')}</div>
     ${hasAllDay ? `<div class="wk-allday"><span>dia</span>${allDay.map((list) => `<div>${list.map((o) => `<button type="button" class="wk-chip" style="background:${o.color}" data-act="open-occ" data-kind="${o.kind}" data-id="${esc(o.id)}" data-date="${o.date}">${esc(o.title)}</button>`).join('')}</div>`).join('')}</div>` : ''}
     <div class="wk-scroll" id="wk-scroll"><div class="wk-grid" style="height:${(H1 - H0 + 1) * HOUR}px;--hour:${HOUR}px"><div class="wk-hours">${hours.join('')}</div>${cols}</div></div>
-  </div>`;
+  </div><p class="sub m0 centro">Segure um evento e arraste para mudar o dia ou a hora.</p>`;
 }
 
 function listView(f) {
@@ -123,6 +123,39 @@ function listView(f) {
 export function afterAgendaRender(view) {
   const sc = view.querySelector('#wk-scroll');
   if (sc && !sc.dataset.done) { sc.scrollTop = (7 - H0) * HOUR; sc.dataset.done = '1'; }
+  if (sc) sc.querySelectorAll('.wkev[data-kind="event"]').forEach((b) => arrastavel(b, sc));
+}
+// Arrastar: no mouse começa ao mover; no toque, depois de segurar um instante (assim a rolagem continua livre).
+function arrastavel(b, sc) {
+  let x0, y0, t, on = false, col, min, rol; const ev = S.events.find((e) => e.id === b.dataset.id); if (!ev) return;
+  const s0 = toMin(ev.start), dur = Math.max(15, (toMin(ev.end || '') ?? s0 + 60) - s0), hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const inicia = () => { on = true; rol = sc.scrollTop; col = b.closest('.wkcol'); min = s0; b.classList.add('voa'); navigator.vibrate?.(15); };
+  const fim = () => { clearTimeout(t); removeEventListener('pointermove', move); removeEventListener('pointerup', solta); removeEventListener('pointercancel', larga); };
+  const volta = () => { b.classList.remove('voa'); b.style.transform = ''; on = false; };
+  const larga = () => { fim(); if (on) { volta(); rerender(); } };
+  const move = (e) => {
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!on) { if (Math.hypot(dx, dy) > 7) { if (e.pointerType === 'mouse') inicia(); else { fim(); return; } } else return; }
+    const c = [...sc.querySelectorAll('.wkcol')].find((k) => { const r = k.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
+    if (c && c !== col) { col = c; c.appendChild(b); }
+    min = Math.max(H0 * 60, Math.min(24 * 60 - Math.min(dur, 1080) - 1, s0 + Math.round((dy + sc.scrollTop - rol) / HOUR * 4) * 15)); min -= min % 15;
+    b.style.top = (min - H0 * 60) / 60 * HOUR + 'px'; b.dataset.hora = hm(min);
+  };
+  const solta = async () => {
+    fim(); if (!on) return;
+    const engole = (e) => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', engole, { capture: true, once: true }); setTimeout(() => removeEventListener('click', engole, { capture: true }), 60);
+    volta();
+    const de = b.dataset.date, para = col.dataset.date;
+    if (de === para && min === s0) { rerender(); return; }
+    const novo = { date: para, start: hm(min), end: ev.end ? hm(min + dur) : '' };
+    // Evento semanal: muda só esta ocorrência, as outras continuam onde estavam.
+    if (ev.repeat === 'weekly') { ev.exdates = [...(ev.exdates || []), de]; await saveItem('events', ev); const { id, createdAt, updatedAt, ...resto } = ev; await saveItem('events', { ...resto, ...novo, id: uid(), repeat: 'none', until: '', exdates: [] }); toast(`Só este dia mudou: ${hm(min)}`); }
+    else { await saveItem('events', Object.assign(ev, novo)); toast(`Movido para ${WDL[parseISO(para).getDay()].toLowerCase()}, ${hm(min)}`); }
+    rerender();
+  };
+  b.addEventListener('pointerdown', (e) => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; if (e.pointerType !== 'mouse') t = setTimeout(inicia, 380); addEventListener('pointermove', move); addEventListener('pointerup', solta); addEventListener('pointercancel', larga); });
+  b.addEventListener('touchmove', (e) => { if (on) e.preventDefault(); }, { passive: false });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 // ---------------- Folhas ----------------

@@ -1,7 +1,7 @@
 // Cada função devolve o HTML de uma tela.
 import { esc, icon, winBar, dueLabel, isLate, longToday, stamp, shortDate, daysFromToday, todayISO, addDays, parseISO } from './ui.js';
 import { occurrences, rangeLabel, CAT_LABEL, weekStartMon, toMin } from './core.js';
-import { topoHoje } from './vida.js';
+import { topoHoje, painel, BLOCOS } from './painel.js';
 import { CAD } from './regs.js';
 
 export const CAT = {
@@ -52,8 +52,7 @@ export function viewHoje(S) {
   const today = todayISO();
   const isDia = S.ui.hojeView !== 'semana';
   const open = S.tasks.filter((t) => t.status !== 'final');
-  const tops = open.filter((t) => t.top).sort(sortOpen);
-  const prazos = open.filter((t) => t.due && t.due !== today && daysFromToday(t.due) <= 7).sort(sortOpen);
+    const prazos = open.filter((t) => t.due && t.due !== today && daysFromToday(t.due) <= 7).sort(sortOpen);
   const pinned = S.notes.filter((n) => n.pinned).sort((a, b) => b.updatedAt - a.updatedAt);
   const todayOcc = occurrences(today, today);
   const lateCount = open.filter((t) => isLate(t.due)).length;
@@ -85,21 +84,8 @@ export function viewHoje(S) {
 
   return `
   ${topoHoje(weekday, text, sticker)}${seg}
+  ${painel(todayOcc.length ? `<div class="list">${todayOcc.map((o) => occRow(o)).join('')}</div>` : '<div class="empty">Nada na agenda hoje.</div>')}
   <div class="hoje-grid">
-  <section class="win a-pri">${winBar('Prioridades', 'var(--pink)')}
-    <div class="win-body tight">
-      ${tops.length ? tops.map((t) => `<div class="item-row">
-          <button class="check" type="button" data-act="finish-task" data-id="${t.id}" aria-label="Finalizar: ${esc(t.title)}" style="flex:0 0 auto;width:auto;padding-right:4px"><span class="box"></span></button>
-          <button class="check" type="button" data-act="open-task" data-id="${t.id}"><span class="check-text">${esc(t.title)}</span>${t.due ? dueHtml(t) : ''}</button>
-        </div>`).join('')
-      : `<p class="sub" style="margin:8px 0">Nenhuma prioridade marcada. Abra uma tarefa e toque em <b style="color:var(--t-yellow)">★ Prioridade do dia</b>.</p>`}
-    </div>
-  </section>
-
-  <section class="list a-time"><h2 class="h2">Linha do tempo</h2>
-    ${todayOcc.length ? todayOcc.map((o) => occRow(o)).join('') : '<div class="empty">Nada na agenda hoje. Toque em + para adicionar um evento.</div>'}
-  </section>
-
   ${prazos.length ? `<section class="win a-prazos">${winBar('Prazos próximos', 'var(--orange)')}
     <div class="win-body">${prazos.map(taskCard).join('')}</div>
   </section>` : ''}
@@ -203,7 +189,7 @@ export function viewTarefa(S, t) {
 // ---------------- NOTAS ----------------
 export function viewNotas(S) {
   const f = S.ui.noteFilter;
-  const filters = [['todas', 'Todas', 'var(--text)'], ['fixadas', 'Fixadas', 'var(--pink)'], ['prioridade', 'Prioridades', 'var(--orange)'], ['lembrete', 'Não esquecer', 'var(--yellow)'], ['anotacao', 'Anotações', 'var(--blue)']];
+  const filters = [['todas', 'Todas', 'var(--lilac)'], ['fixadas', 'Fixadas', 'var(--pink)'], ['prioridade', 'Prioridades', 'var(--orange)'], ['lembrete', 'Não esquecer', 'var(--yellow)'], ['anotacao', 'Anotações', 'var(--blue)']];
   const list = S.notes.filter((n) => f === 'todas' || (f === 'fixadas' ? n.pinned : n.type === f))
     .sort((a, b) => (b.pinned - a.pinned) || (b.updatedAt - a.updatedAt));
   return `${head('Caderno de bolso', 'Bolso', 'Anote rápido agora e arquive no caderno certo depois.')}
@@ -229,7 +215,9 @@ export function viewConfig(S, info, cloudHtml = '') {
   ${head('Planner', 'Ajustes')}
   <section class="win">${winBar('Meu app', 'var(--lilac)')}
     <div class="win-body"><label class="field">Como o app te chama<input class="input" id="meu-nome" value="${esc(S.ui.nome || '')}" placeholder="Seu nome" autocomplete="off" maxlength="40"></label>
+    <div class="field">Aparência<div class="seg">${[['noite', 'Noturno'], ['claro', 'Claro'], ['auto', 'Segue o sol']].map(([v, l]) => `<button type="button" aria-pressed="${(S.ui.tema || 'noite') === v}" data-act="tema" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="field">Paisagem<div class="seg">${[['jardim', 'Jardim'], ['montanha', 'Montanha']].map(([v, l]) => `<button type="button" aria-pressed="${(S.ui.cena || 'jardim') === v}" data-act="cena" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="field">O que aparece em Hoje<div class="chips wrap">${BLOCOS.map(([k, l]) => `<button type="button" class="fchip sm" style="--c:var(--lilac)" aria-pressed="${!(S.ui.ocultos || []).includes(k)}" data-act="bloco" data-v="${k}">${l}</button>`).join('')}</div></div>
     <button class="btn ghost block" type="button" data-act="reg" data-kind="atalhos">Links da Biblioteca e das Finanças</button></div>
   </section>
   ${cloudHtml}
@@ -252,5 +240,5 @@ export function viewConfig(S, info, cloudHtml = '') {
       <dt>Cadernos</dt><dd>${S.regs.length} registros</dd>
     </dl></div>
   </section>
-  <p class="sub" style="text-align:center;font-size:12px">Planner · versão 2.1</p>`;
+  <p class="sub" style="text-align:center;font-size:12px">Planner · versão 2.2</p>`;
 }

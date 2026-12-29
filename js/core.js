@@ -51,7 +51,7 @@ export const COLORS = { pessoal: 'var(--pink)', trabalho: 'var(--blue)', estudos
 export const CAT_LABEL = { pessoal: 'Pessoal', trabalho: 'Trabalho', estudos: 'Estudos', prazo: 'Prazo' };
 export const PALETTE = ['#F3B9B5', '#B4D0EA', '#CBC5EC', '#F3CBA0', '#F0DC94', '#B9DAB0', '#A9D9CF', '#E9BBD6'];
 // Cores escolhidas em versões antigas são mais fortes: aqui ficam no tom do tema, sem mudar o que foi salvo.
-export const suave = (c) => (PALETTE.includes(c) ? c : `color-mix(in srgb, ${c} 48%, #fdfcf6)`);
+export const suave = (c) => (!c || c.startsWith('var') ? c : `color-mix(in srgb, ${c} var(--${PALETTE.includes(c) ? 'mp' : 'mo'}), var(--mb))`);
 
 export const toMin = (t) => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 export const fmtMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -73,7 +73,7 @@ function extra(out, d, wd, k) {
   const link = (o) => out.push({ kind: 'link', date: d, start: '', end: '', ...o });
   if (k.turma.some((t) => (t.slots || []).some((s) => s.weekday === wd)) && temAula(d, k.bimestre, k.letivo)) {
     for (const t of k.turma) for (const s of t.slots || []) {
-      if (s.weekday === wd) link({ id: `#/aula/${t.id}/${d}/${s.start.replace(':', '')}`, start: s.start, end: s.end, title: `${t.nome}${t.disciplina ? ' · ' + t.disciplina : ''}`, cat: 'trabalho', color: t.color || COLORS.trabalho, sub: 'aula', place: t.sala || '' });
+      if (s.weekday === wd) link({ id: `#/aula/${t.id}/${d}/${s.start.replace(':', '')}`, start: s.start, end: s.end, title: `${t.nome}${t.disciplina ? ' · ' + t.disciplina : ''}`, cat: 'trabalho', color: t.color ? suave(t.color) : COLORS.trabalho, sub: 'aula', place: t.sala || '' });
     }
   }
   for (const l of k.letivo) if (inRange(d, l.date, l.fim)) link({ id: '#/escola/calendario', title: l.titulo, cat: 'trabalho', color: COLORS.trabalho, sub: l.semAula ? 'sem aula' : 'calendário escolar' });

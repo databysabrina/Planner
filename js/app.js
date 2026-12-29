@@ -13,6 +13,8 @@ import { viewEstudo, estudoActions, estudoImports, ligarMapa } from './estudo.js
 import { viewCursos, viewCornell, cursosActions } from './cursos.js';
 import { viewBiblioteca, viewLivro, bibliotecaActions, bibImports, salvarPagina } from './biblioteca.js';
 import { viewFinancas, financasActions } from './financas.js';
+import { painelActions, ligarPainel, salvarRapido, comemora } from './painel.js';
+import { faseAgora } from './cena.js';
 import { viewCadernos, viewCaderno, viewVida, viewBusca, vidaActions, addLista } from './vida.js';
 
 // Telas novas: o que desenhar, qual aba fica acesa e o que o botão + abre (null esconde o botão).
@@ -103,7 +105,15 @@ async function render() {
       tab = TELAS[r.name].tab;
   }
 
+  const ceu = same && view.querySelector('.cena-svg');
   view.innerHTML = html;
+  // Mantém a mesma paisagem: as nuvens não recomeçam e só as flores que mudaram se abrem.
+  const novo = ceu && view.querySelector('.cena-svg');
+  if (novo && novo.dataset.k === ceu.dataset.k) {
+    const on = [...novo.querySelectorAll('.flor-c')].map((f) => f.classList.contains('on'));
+    novo.replaceWith(ceu); void ceu.getBoundingClientRect();
+    ceu.querySelectorAll('.flor-c').forEach((f, i) => f.classList.toggle('on', on[i]));
+  }
   view.dataset.route = r.name;
   lastKey = r.key;
   view.scrollTop = same ? scroll : 0;
@@ -118,6 +128,7 @@ async function render() {
   fillDrafts(view);
   bindViewInputs(r);
   if (r.name === 'config') bindCloud(view);
+  if (r.name === 'hoje') comemora();
   fillImages();
   const strip = view.querySelector('.week-strip');
   const tcol = strip && strip.querySelector('[data-today]');
@@ -137,9 +148,13 @@ async function render() {
 setRender(render);
 // Paisagem escolhida: muda também as cores do app.
 function vestir() {
-  document.documentElement.dataset.cena = S.ui.cena || 'jardim';
-  document.querySelector('meta[name=theme-color]').content = S.ui.cena === 'montanha' ? '#f3dfe2' : '#cfe4ee';
+  const t = S.ui.tema || 'noite', escuro = t === 'noite' || (t === 'auto' && faseAgora() === 'noite'), h = document.documentElement;
+  h.dataset.cena = S.ui.cena || 'jardim'; h.dataset.tema = escuro ? 'noite' : 'claro';
+  document.querySelector('meta[name=theme-color]').content = escuro ? '#0f111b' : S.ui.cena === 'montanha' ? '#f3dfe2' : '#cfe4ee';
 }
+// A luz acompanha a hora mesmo com o app aberto; não redesenha enquanto se digita ou há uma folha aberta.
+let faseVista = faseAgora();
+setInterval(() => { if (faseVista === faseAgora() || document.hidden || hasSheet() || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; faseVista = faseAgora(); vestir(); if (route().name === 'hoje') render(); }, 60000);
 vestir();
 
 // Campos que salvam ao digitar/sair (não são cliques).
@@ -159,7 +174,7 @@ function bindViewInputs(r) {
     try { await { ...estudoImports, ...bibImports }[i.dataset.import](f); render(); } catch (e) { toast(e.message || 'Não consegui ler o arquivo'); }
     i.value = '';
   }));
-  ligarMapa(view);
+  ligarMapa(view); ligarPainel(view);
   const chd = view.querySelector('#ch-date');
   if (chd) chd.addEventListener('change', () => { if (chd.value) { S.chDate = chd.value; render(); } });
   const nome = view.querySelector('#meu-nome');
@@ -430,6 +445,7 @@ const actions = {
   ...regsActions,
   ...escolaActions,
   ...concursosActions,
+  ...painelActions,
   ...estudoActions,
   ...cursosActions,
   ...bibliotecaActions,
@@ -453,6 +469,7 @@ const actions = {
       closeSheet(undefined, true); location.replace(b.dataset.ir);
     }));
   },
+  tema: (el) => { S.ui.tema = el.dataset.v; savePrefs(); vestir(); render(); },
   cena: (el) => { S.ui.cena = el.dataset.v; savePrefs(); vestir(); render(); },
   'new-task': () => taskForm(),
   'open-task': (el) => go('#/tarefa/' + el.dataset.id),
@@ -528,6 +545,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('submit', async (e) => {
   const extra = e.target.closest('[data-pagina],[data-lista]');
   if (extra) { e.preventDefault(); await (extra.dataset.lista ? addLista(extra) : salvarPagina(extra)); return; }
+  const rap = e.target.closest('[data-rapido]');
+  if (rap) { e.preventDefault(); await salvarRapido(rap, newTask); return; }
   const form = e.target.closest('[data-form]');
   if (!form) return;
   e.preventDefault();

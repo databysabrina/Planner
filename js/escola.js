@@ -1,6 +1,6 @@
 // Caderno de sala de aula: turmas, planos, chamada, entregas, calendário e banco de atividades.
 import { esc, uid, icon, todayISO, addDays, parseISO, confirmBox, toast, go, openSheet, closeSheet } from './ui.js';
-import { S, rerender, temAula, PALETTE, toMin } from './core.js';
+import { S, rerender, temAula, PALETTE, suave, toMin } from './core.js';
 import { regs, reg, saveReg, delReg, formSheet, simpleForm, FORMS, head, win, empty, back, bar, btnNew, editBtn, abas, filtros, search, linkOut, photo, plural, norm, brDate, dm, WD } from './regs.js';
 
 const C = 'var(--aula)';
@@ -40,7 +40,7 @@ export function viewEscola(r) {
   ${list.length ? `<h2 class="h2">${hoje.length ? 'Aulas de hoje' : 'Próximas aulas'}</h2><div class="list cards">${lista.length ? lista.map((x) => aulaRow(x)).join('') : empty('Nenhuma aula prevista nos próximos 7 dias. Confira os horários das turmas e o calendário.')}</div>
   <h2 class="h2">Minhas turmas</h2><div class="cards">${list.map((t) => {
     const pend = regs('entrega').filter((e) => e.turma === t.id).reduce((n, e) => n + Object.values(e.st || {}).filter((v) => v === 1).length, 0);
-    return `<button type="button" class="folder" data-act="go" data-v="#/turma/${t.id}" style="--c:${t.color}"><span class="folder-tab">${esc(t.disciplina || 'Turma')}</span><span class="folder-body"><span class="folder-title">${esc(t.nome)}</span><span class="meta"><span>${plural((t.alunos || []).length, 'estudante', 'estudantes')}</span><span>${plural((t.slots || []).length, 'aula', 'aulas')} por semana</span>${pend ? `<span class="forte">${plural(pend, 'entrega', 'entregas')} para corrigir</span>` : ''}</span></span></button>`;
+    return `<button type="button" class="folder" data-act="go" data-v="#/turma/${t.id}" style="--c:${suave(t.color)}"><span class="folder-tab">${esc(t.disciplina || 'Turma')}</span><span class="folder-body"><span class="folder-title">${esc(t.nome)}</span><span class="meta"><span>${plural((t.alunos || []).length, 'estudante', 'estudantes')}</span><span>${plural((t.slots || []).length, 'aula', 'aulas')} por semana</span>${pend ? `<span class="forte">${plural(pend, 'entrega', 'entregas')} para corrigir</span>` : ''}</span></span></button>`;
   }).join('')}</div>${gradeHtml(list)}` : empty('Cadastre sua primeira turma com os dias e horários.<br>As aulas aparecem sozinhas na Agenda, na aba Hoje e na grade da semana.')}`;
 }
 
@@ -49,7 +49,7 @@ function gradeHtml(list) {
   if (!slots.length) return '';
   const days = [1, 2, 3, 4, 5]; [6, 0].forEach((d) => { if (slots.some((s) => s.weekday === d)) days.push(d); });
   const horas = [...new Set(slots.map((s) => s.start))].sort();
-  return win('Grade horária', C, `<div class="grow ghead" style="--n:${days.length}"><span></span>${days.map((d) => `<span>${WD[d]}</span>`).join('')}</div>${horas.map((h) => `<div class="grow" style="--n:${days.length}"><span class="gtime">${h}</span>${days.map((d) => { const s = slots.filter((x) => x.weekday === d && x.start === h); return s.length ? `<button type="button" class="gcell on" style="background:${s[0].t.color}" data-act="go" data-v="#/turma/${s[0].t.id}" title="${esc(s.map((x) => x.t.nome).join(', '))}">${esc(s[0].t.nome)}${s.length > 1 ? `<small>+${s.length - 1}</small>` : ''}</button>` : '<span class="gcell"></span>'; }).join('')}</div>`).join('')}`);
+  return win('Grade horária', C, `<div class="grow ghead" style="--n:${days.length}"><span></span>${days.map((d) => `<span>${WD[d]}</span>`).join('')}</div>${horas.map((h) => `<div class="grow" style="--n:${days.length}"><span class="gtime">${h}</span>${days.map((d) => { const s = slots.filter((x) => x.weekday === d && x.start === h); return s.length ? `<button type="button" class="gcell on" style="background:${suave(s[0].t.color)}" data-act="go" data-v="#/turma/${s[0].t.id}" title="${esc(s.map((x) => x.t.nome).join(', '))}">${esc(s[0].t.nome)}${s.length > 1 ? `<small>+${s.length - 1}</small>` : ''}</button>` : '<span class="gcell"></span>'; }).join('')}</div>`).join('')}`);
 }
 
 export function viewTurma(r) {

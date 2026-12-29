@@ -224,7 +224,7 @@ function desenho(txt) {
   let li = '', no = '';
   (function anda(n) {
     n.c.forEach((k) => { const a = n.x + n.w, b = n.y + n.h / 2, e = k.y + k.h / 2, m = (a + k.x) / 2; li += `<path d="M${a} ${b}C${m} ${b} ${m} ${e} ${k.x} ${e}" fill="none" stroke="${k.cor}" stroke-width="3"/>`; anda(k); });
-    no += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="13" fill="${n.d === 0 ? '#2f6a4b' : n.d === 1 ? n.cor : '#ffffff'}" stroke="${n.cor}" stroke-width="2"/>${n.l.map((l, i) => `<text x="${n.x + 13}" y="${n.y + 21 + i * LH}" font-family="Figtree, Arial, sans-serif" font-size="14" font-weight="${n.d < 2 ? 700 : 500}" fill="${n.d ? '#23382e' : '#ffffff'}">${esc(l)}</text>`).join('')}`;
+    no += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="13" fill="${n.d === 0 ? '#2f6a4b' : n.d === 1 ? n.cor : '#ffffff'}" stroke="${n.cor}" stroke-width="2"/>${n.l.map((l, i) => `<text x="${n.x + 13}" y="${n.y + 21 + i * LH}" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="${n.d < 2 ? 700 : 500}" fill="${n.d ? '#23382e' : '#ffffff'}">${esc(l)}</text>`).join('')}`;
   })(r);
   const W = Math.ceil(px[xs.length] - 48 + 16), H = Math.ceil(r.s + 32);
   return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa mental"><rect width="${W}" height="${H}" fill="#fbfcf5"/>${li}${no}</svg>` };

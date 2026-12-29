@@ -9,7 +9,7 @@ const C = 'var(--leit)';
 const ST = { quero: 'Quero ler', lendo: 'Lendo', lido: 'Lido' };
 const PRI = { alta: ['Quero muito', 'var(--aula)'], media: ['Quero', 'var(--vida)'], baixa: ['Um dia', 'var(--conc)'] };
 const livros = () => regs('livro').filter((l) => !l.excluidoEm);
-const capa = (l) => `<span class="capa" style="--cor:${/^#[0-9a-f]{3,8}$/i.test(l.cor || '') ? l.cor : '#8f7bb5'}">${l.capa ? `<img data-img="${esc(l.capa)}" alt="" loading="lazy">` : ''}<span class="capa-t">${esc(l.titulo)}</span></span>`;
+export const capa = (l) => `<span class="capa" style="--cor:${/^#[0-9a-f]{3,8}$/i.test(l.cor || '') ? l.cor : '#8f7bb5'}">${l.capa ? `<img data-img="${esc(l.capa)}" alt="" loading="lazy">` : ''}<span class="capa-t">${esc(l.titulo)}</span></span>`;
 const num = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 
 export function viewBiblioteca(r) {
