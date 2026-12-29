@@ -136,7 +136,7 @@ function buscas() {
     ['Notícias da última semana', 'Google, só páginas dos últimos 7 dias', google(q + ' inscrições abertas') + '&tbs=qdr:w'],
     ['Editais abertos', 'Google, em todos os sites', google(`${q} inscrições abertas edital ${ano}`)],
     ['PCI Concursos', 'resultados desse site', google(`site:pciconcursos.com.br ${t} ${e} inscrições`)],
-    ['Folha Dirigida', 'busca do próprio site', 'https://folha.qconcursos.com/?s=' + encodeURIComponent(`${t} ${e}`.trim())],
+    ['Folha Dirigida', 'resultados desse site', google(`site:folha.qconcursos.com concurso ${t} ${e}`)],
     ...(uf ? [['Concursos no Brasil', 'página de ' + e, `https://concursosnobrasil.com/concursos/${uf}/`]] : []),
     ['Institutos Federais e universidades', 'páginas oficiais do ensino federal', google(`site:edu.br edital concurso ${t} ${e} ${ano}`)],
     ['Editais em PDF', 'páginas do governo', google(`site:gov.br filetype:pdf edital concurso ${t} ${e} ${ano}`)]
