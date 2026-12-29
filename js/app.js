@@ -8,14 +8,15 @@ import { viewAgenda, afterAgendaRender, agendaActions, eventForm } from './agend
 import { viewEstudos, viewProjeto, estudosActions, fabForEstudos, projectForm } from './estudos.js';
 import { FORMS, CAD, regs, regsActions } from './regs.js';
 import { viewEscola, viewTurma, viewAula, escolaActions } from './escola.js';
-import { viewRadar, viewErros, viewQuestoes, viewTempo, concursosActions, radarImports } from './concursos.js';
+import { viewRadar, viewErros, viewQuestoes, viewTempo, viewProcurar, concursosActions } from './concursos.js';
+import { viewEstudo, estudoActions, estudoImports, ligarMapa } from './estudo.js';
 import { viewCursos, viewCornell, cursosActions } from './cursos.js';
 import { viewBiblioteca, viewLivro, bibliotecaActions, bibImports, salvarPagina } from './biblioteca.js';
 import { viewFinancas, financasActions } from './financas.js';
 import { viewCadernos, viewCaderno, viewVida, viewBusca, vidaActions, addLista } from './vida.js';
 
 // Telas novas: o que desenhar, qual aba fica acesa e o que o botão + abre (null esconde o botão).
-const EST = { radar: [viewRadar, 'noticia'], erros: [viewErros, 'erro'], questoes: [viewQuestoes, 'questao'], tempo: [viewTempo, 'sessao'] };
+const EST = { procurar: [viewProcurar, 'achado'], radar: [viewRadar, 'noticia'], erros: [viewErros, 'erro'], questoes: [viewQuestoes, 'questao'], tempo: [viewTempo, 'sessao'] };
 const TELAS = {
   escola: { v: viewEscola, tab: 'escola', add: (r) => ({ calendario: 'letivo', banco: 'atividade' }[r.id] || 'turma') },
   turma: { v: viewTurma, tab: 'escola', add: (r) => ({ entregas: 'entrega', obs: 'obs' }[r.p[2]] || null) },
@@ -28,11 +29,12 @@ const TELAS = {
   livro: { v: viewLivro, tab: 'biblioteca', add: () => null },
   financas: { v: viewFinancas, tab: 'financas', add: (r) => (r.id === 'contas' ? 'conta' : 'gasto') },
   vida: { v: viewVida, tab: 'vida', add: (r) => (r.id === 'semana' ? null : r.id === 'listas' ? 'lista' : 'habito') },
+  estudo: { v: viewEstudo, tab: 'estudos', add: () => null },
   busca: { v: viewBusca, tab: 'busca', add: () => null }
 };
 const addKind = (r) => (r.name === 'estudos' && EST[r.id] ? EST[r.id][1] : TELAS[r.name]?.add(r));
-// No celular a barra tem cinco abas: as outras telas acendem "Cadernos".
-const NO_CEL = { tarefas: 'cadernos', notas: 'cadernos', cursos: 'cadernos', biblioteca: 'cadernos', financas: 'cadernos', vida: 'cadernos', busca: 'hoje' };
+// No celular a barra mostra quatro abas e o Menu, que abre todas as outras.
+const NO_CEL = ['hoje', 'agenda', 'escola', 'estudos'];
 
 const view = document.getElementById('view');
 const fab = document.getElementById('fab');
@@ -109,9 +111,9 @@ async function render() {
   document.querySelectorAll('#tabbar a').forEach((a) => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('active', on);
-    a.classList.toggle('active-cel', a.dataset.tab === NO_CEL[tab]);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  document.getElementById('menu-btn').classList.toggle('active', !NO_CEL.includes(tab));
   fab.hidden = r.name === 'tarefa' || r.name === 'config' || (!!TELAS[r.name] && !addKind(r));
   fillDrafts(view);
   bindViewInputs(r);
@@ -133,6 +135,12 @@ async function render() {
   }
 }
 setRender(render);
+// Paisagem escolhida: muda também as cores do app.
+function vestir() {
+  document.documentElement.dataset.cena = S.ui.cena || 'jardim';
+  document.querySelector('meta[name=theme-color]').content = S.ui.cena === 'montanha' ? '#f3dfe2' : '#cfe4ee';
+}
+vestir();
 
 // Campos que salvam ao digitar/sair (não são cliques).
 function bindViewInputs(r) {
@@ -148,9 +156,10 @@ function bindViewInputs(r) {
   view.querySelectorAll('[data-import]').forEach((i) => i.addEventListener('change', async () => {
     const f = i.files[0];
     if (!f) return;
-    try { await { ...radarImports, ...bibImports }[i.dataset.import](f); render(); } catch (e) { toast(e.message || 'Não consegui ler o arquivo'); }
+    try { await { ...estudoImports, ...bibImports }[i.dataset.import](f); render(); } catch (e) { toast(e.message || 'Não consegui ler o arquivo'); }
     i.value = '';
   }));
+  ligarMapa(view);
   const chd = view.querySelector('#ch-date');
   if (chd) chd.addEventListener('change', () => { if (chd.value) { S.chDate = chd.value; render(); } });
   const nome = view.querySelector('#meu-nome');
@@ -226,7 +235,7 @@ function taskForm(t) {
     <div class="field">Categoria<div class="seg" role="group" aria-label="Categoria">${Object.entries(CAT).map(([k, v]) => `<button type="button" style="--c:${v.color}" aria-pressed="${d.cat === k}" data-cat="${k}">${v.label}</button>`).join('')}</div></div>
     <label class="field">Prazo (opcional)<input class="input" type="date" name="due" value="${esc(d.due)}"></label>
     ${editing ? '' : '<label class="field">Descrição (opcional)<textarea class="textarea" name="desc" rows="3" placeholder="Detalhes…" data-draft="task:new:desc"></textarea></label>'}
-    <label class="check" style="min-height:40px"><input type="checkbox" name="top" ${d.top ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Prioridade do dia (aparece no topo da aba Hoje)</span></label>
+    <label class="check" style="min-height:40px"><input type="checkbox" name="top" ${d.top ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--act)"><span class="check-text">Prioridade do dia (aparece no topo da aba Hoje)</span></label>
     <button class="btn block" type="submit" style="--c:var(--orange)">${editing ? 'Salvar alterações' : 'Criar tarefa'}</button>
   </form>`);
   let cat = d.cat;
@@ -421,6 +430,7 @@ const actions = {
   ...regsActions,
   ...escolaActions,
   ...concursosActions,
+  ...estudoActions,
   ...cursosActions,
   ...bibliotecaActions,
   ...financasActions,
@@ -434,6 +444,16 @@ const actions = {
     else if (r.name === 'notas') { const i = view.querySelector('[data-form="add-note"] input[name="text"]'); if (i) i.focus(); }
     else quickAdd();
   },
+  menu: () => {
+    const abasTodas = [...document.querySelectorAll('#tabbar a')].map((a) => `<button type="button" class="menu-item" style="${esc(a.getAttribute('style'))}" data-ir="${a.getAttribute('href')}" ${a.classList.contains('active') ? 'aria-current="page"' : ''}>${a.querySelector('.tab-ico').outerHTML}${esc(a.textContent.trim())}</button>`).join('');
+    const el = openSheet(`<div class="sheet" role="dialog" aria-label="Todas as abas"><div class="grip"></div><h2 class="h2 big">Todas as abas</h2><div class="menu-grid">${abasTodas}</div><div class="grid2"><button class="btn ghost" type="button" data-ir="#/busca">Buscar em tudo</button><button class="btn ghost" type="button" data-ir="#/config">Ajustes e backup</button></div></div>`);
+    el.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => {
+      // A aba escolhida ocupa o lugar do menu no histórico: não precisa esperar o botão voltar do navegador.
+      if (location.hash === b.dataset.ir) { closeSheet(); return; }
+      closeSheet(undefined, true); location.replace(b.dataset.ir);
+    }));
+  },
+  cena: (el) => { S.ui.cena = el.dataset.v; savePrefs(); vestir(); render(); },
   'new-task': () => taskForm(),
   'open-task': (el) => go('#/tarefa/' + el.dataset.id),
   go: (el) => go(el.dataset.v),

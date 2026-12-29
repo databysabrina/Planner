@@ -1,7 +1,7 @@
 // Cada função devolve o HTML de uma tela.
 import { esc, icon, winBar, dueLabel, isLate, longToday, stamp, shortDate, daysFromToday, todayISO, addDays, parseISO } from './ui.js';
 import { occurrences, rangeLabel, CAT_LABEL, weekStartMon, toMin } from './core.js';
-import { florHoje, saudacao } from './vida.js';
+import { topoHoje } from './vida.js';
 import { CAD } from './regs.js';
 
 export const CAT = {
@@ -72,7 +72,7 @@ export function viewHoje(S) {
     <div class="week-strip">${days.map((d) => {
       const items = occ.filter((o) => o.date === d);
       const isT = d === today;
-      return `<div class="wcol" ${isT ? 'data-today' : ''}><div class="wtab" style="background:${isT ? 'var(--yellow)' : 'var(--faint)'}">${WD[parseISO(d).getDay()]} ${parseISO(d).getDate()}</div>
+      return `<div class="wcol" ${isT ? 'data-today' : ''}><div class="wtab" style="background:${isT ? 'var(--yellow)' : 'var(--line)'}">${WD[parseISO(d).getDay()]} ${parseISO(d).getDate()}</div>
         <div class="wbody">${items.length ? items.map((o) => `<button type="button" class="witem" style="--c:${o.color}" data-act="open-occ" data-kind="${o.kind}" data-id="${esc(o.id)}" data-date="${o.date}"><span class="witem-time">${o.start ? esc(o.start) : (o.kind === 'task' ? 'prazo' : 'dia todo')}</span><span class="witem-title">${esc(o.title)}</span></button>`).join('') : '<span class="sub" style="font-size:12px;margin:0">livre</span>'}</div></div>`;
     }).join('')}</div>
     <div class="stat-grid">
@@ -84,7 +84,7 @@ export function viewHoje(S) {
   }
 
   return `
-  ${head(weekday, saudacao(), text, right)}${florHoje()}${seg}
+  ${topoHoje(weekday, text, sticker)}${seg}
   <div class="hoje-grid">
   <section class="win a-pri">${winBar('Prioridades', 'var(--pink)')}
     <div class="win-body tight">
@@ -229,7 +229,8 @@ export function viewConfig(S, info, cloudHtml = '') {
   ${head('Planner', 'Ajustes')}
   <section class="win">${winBar('Meu app', 'var(--lilac)')}
     <div class="win-body"><label class="field">Como o app te chama<input class="input" id="meu-nome" value="${esc(S.ui.nome || '')}" placeholder="Seu nome" autocomplete="off" maxlength="40"></label>
-    <button class="btn ghost block" type="button" data-act="reg" data-kind="atalhos">Links do Radar, da Biblioteca e das Finanças</button></div>
+    <div class="field">Paisagem<div class="seg">${[['jardim', 'Jardim'], ['montanha', 'Montanha']].map(([v, l]) => `<button type="button" aria-pressed="${(S.ui.cena || 'jardim') === v}" data-act="cena" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <button class="btn ghost block" type="button" data-act="reg" data-kind="atalhos">Links da Biblioteca e das Finanças</button></div>
   </section>
   ${cloudHtml}
   <section class="win">${winBar('Backup', 'var(--yellow)')}
@@ -251,5 +252,5 @@ export function viewConfig(S, info, cloudHtml = '') {
       <dt>Cadernos</dt><dd>${S.regs.length} registros</dd>
     </dl></div>
   </section>
-  <p class="sub" style="text-align:center;font-size:12px">Planner · versão 2.0</p>`;
+  <p class="sub" style="text-align:center;font-size:12px">Planner · versão 2.1</p>`;
 }

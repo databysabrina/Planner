@@ -1,10 +1,10 @@
 // Caderno de concurso: ficha do edital, tópicos, fichas de erros, placar de questões, cronômetro e radar de notícias.
-import { esc, uid, icon, todayISO, addDays, daysFromToday, confirmBox, toast, safeUrl } from './ui.js';
-import { S, saveItem, rerender, weekStartMon, toMin } from './core.js';
-import { regs, reg, saveReg, delReg, abrirPetala, formSheet, simpleForm, FORMS, head, win, empty, bar, btnNew, editBtn, abas, filtros, pick, search, linkOut, photo, plural, norm, brDate, dm, money, fmtTempo, projOpts, atalhoBtn, baixar, lerJSON } from './regs.js';
+import { esc, uid, icon, todayISO, addDays, daysFromToday, confirmBox, toast, safeUrl, go } from './ui.js';
+import { S, saveItem, rerender, weekStartMon, toMin, PALETTE } from './core.js';
+import { regs, reg, saveReg, delReg, abrirPetala, formSheet, simpleForm, FORMS, head, win, empty, bar, btnNew, editBtn, abas, filtros, pick, search, linkOut, photo, plural, norm, brDate, dm, money, fmtTempo, projOpts } from './regs.js';
 
 const C = 'var(--conc)';
-export const estudosAbas = (on) => abas('#/estudos', [['', 'Projetos'], ['radar', 'Radar'], ['erros', 'Fichas de erros'], ['questoes', 'Placar'], ['tempo', 'Cronômetro']], on, C);
+export const estudosAbas = (on) => abas('#/estudos', [['', 'Meus concursos'], ['procurar', 'Procurar'], ['erros', 'Fichas de erros'], ['questoes', 'Placar'], ['tempo', 'Cronômetro'], ['radar', 'Notícias']], on, C);
 const projNome = (id) => S.projects.find((p) => p.id === id)?.name || '';
 const disciplinas = (id) => { const p = S.projects.find((x) => x.id === id); return [...new Set([...(p?.subjects || []).map((s) => s.name), ...(p?.topics || []).map((t) => t.disc)])].filter(Boolean); };
 const campoDisc = (b) => { const d = b.projeto ? disciplinas(b.projeto) : [...new Set(S.projects.flatMap((p) => disciplinas(p.id)))]; return { n: 'disc', l: 'Disciplina', ph: d[0] ? 'Ex.: ' + d[0] : 'Ex.: Português' }; };
@@ -126,7 +126,37 @@ export function viewTempo() {
 }
 simpleForm('sessao', { novo: 'Registrar tempo de estudo', editar: 'Editar tempo', color: C, defaults: () => ({ date: todayISO(), projeto: umProjeto() }), fields: (b) => [{ n: 'min', l: 'Minutos', t: 'num', req: 1, min: 1 }, campoDisc(b), { n: 'date', l: 'Dia', t: 'date', req: 1 }, { n: 'projeto', l: 'Projeto', t: 'select', o: projOpts() }] });
 
-// ---------- Radar de notícias ----------
+// ---------- Procurar concursos novos ----------
+const UF = { ac: 'Acre', al: 'Alagoas', ap: 'Amapá', am: 'Amazonas', ba: 'Bahia', ce: 'Ceará', df: 'Distrito Federal', es: 'Espírito Santo', go: 'Goiás', ma: 'Maranhão', mt: 'Mato Grosso', ms: 'Mato Grosso do Sul', mg: 'Minas Gerais', pa: 'Pará', pb: 'Paraíba', pr: 'Paraná', pe: 'Pernambuco', pi: 'Piauí', rj: 'Rio de Janeiro', rn: 'Rio Grande do Norte', rs: 'Rio Grande do Sul', ro: 'Rondônia', rr: 'Roraima', sc: 'Santa Catarina', sp: 'São Paulo', se: 'Sergipe', to: 'Tocantins' };
+const SIT = [['interesse', 'Me interessa'], ['vou', 'Vou fazer'], ['nao', 'Descartei']];
+const google = (q) => 'https://www.google.com/search?q=' + encodeURIComponent(q);
+function buscas() {
+  const t = (S.q.pcTermo || '').trim() || 'professor', uf = S.ui.pcUf || '', e = UF[uf] || '', ano = new Date().getFullYear() + (new Date().getMonth() > 9 ? 1 : 0), q = `concurso ${t} ${e}`.trim();
+  return [
+    ['Notícias da última semana', 'Google, só páginas dos últimos 7 dias', google(q + ' inscrições abertas') + '&tbs=qdr:w'],
+    ['Editais abertos', 'Google, em todos os sites', google(`${q} inscrições abertas edital ${ano}`)],
+    ['PCI Concursos', 'resultados desse site', google(`site:pciconcursos.com.br ${t} ${e} inscrições`)],
+    ['Folha Dirigida', 'busca do próprio site', 'https://folha.qconcursos.com/?s=' + encodeURIComponent(`${t} ${e}`.trim())],
+    ...(uf ? [['Concursos no Brasil', 'página de ' + e, `https://concursosnobrasil.com/concursos/${uf}/`]] : []),
+    ['Institutos Federais e universidades', 'páginas oficiais do ensino federal', google(`site:edu.br edital concurso ${t} ${e} ${ano}`)],
+    ['Editais em PDF', 'páginas do governo', google(`site:gov.br filetype:pdf edital concurso ${t} ${e} ${ano}`)]
+  ];
+}
+export function viewProcurar() {
+  const all = regs('achado'), f = S.ui.achF || '', hoje = todayISO();
+  const list = all.filter((a) => (f ? a.sit === f : a.sit !== 'nao')).sort((a, b) => ((a.inscFim || '9') < hoje) - ((b.inscFim || '9') < hoje) || (a.inscFim || '9').localeCompare(b.inscFim || '9'));
+  return `${head('Caderno de concurso', 'Procurar', 'Encontre concursos novos e guarde os que interessam', btnNew('achado', 'Guardar', C))}${estudosAbas('procurar')}
+  ${win('O que você procura?', C, `<label class="field">Cargo, órgão ou área<input class="input" type="search" data-search="pcTermo" value="${esc(S.q.pcTermo || '')}" placeholder="professor" autocomplete="off"></label><div class="chips">${['professor', 'técnico administrativo em educação', 'bancário', 'Instituto Federal', 'prefeitura'].map((t) => `<button type="button" class="fchip sm" style="--c:${C}" aria-pressed="${S.q.pcTermo === t}" data-act="pc-termo" data-v="${t}">${t}</button>`).join('')}</div>${pick('pcUf', [['', 'Brasil inteiro'], ...Object.entries(UF)], 'Estado')}
+  <div class="buscas">${buscas().map(([l, s, u]) => `<a class="card linha" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="miolo"><b>${esc(l)}</b><small>${esc(s)}</small></span>${icon.link}</a>`).join('')}</div>`)}
+  <h2 class="h2">Concursos que encontrei</h2>${all.length ? filtros('achF', [['', 'Todos'], ...SIT], C) : ''}
+  <div class="list cards">${list.map((a) => { const n = a.inscFim ? daysFromToday(a.inscFim) : null, p = S.projects.find((x) => x.id === a.projeto); return `<article class="card"><span class="card-top"><span class="tag" style="--c:${n !== null && n < 0 ? 'var(--line)' : n !== null && n <= 7 ? 'var(--aula)' : 'var(--leit)'}">${n === null ? 'sem prazo anotado' : n < 0 ? 'inscrição encerrada' : n === 0 ? 'último dia' : 'faltam ' + plural(n, 'dia', 'dias')}</span>${editBtn(a, 'Editar concurso')}</span><b class="card-title">${esc(a.titulo)}</b><p class="sub m0">${esc([a.cargo, a.uf && UF[a.uf], a.vagas && a.vagas + ' vagas', a.salario, a.prova && 'prova em ' + brDate(a.prova)].filter(Boolean).join(' · '))}</p>${a.obs ? `<p class="desc">${esc(a.obs)}</p>` : ''}${linkOut(a.link, 'Abrir página')}${p ? `<button class="btn ghost sm" type="button" data-act="go" data-v="#/projeto/${p.id}">Abrir em Meus concursos</button>` : `<button class="btn sm" type="button" style="--c:${C}" data-act="achado-projeto" data-id="${a.id}">Vou estudar para este</button>`}</article>`; }).join('') || empty(all.length ? 'Nada nesse filtro.' : 'Achou um concurso na busca? Copie o endereço da página e toque em <b>+ Guardar</b>.')}</div>`;
+}
+simpleForm('achado', {
+  novo: 'Guardar concurso', editar: 'Editar concurso', color: C, defaults: () => ({ sit: 'interesse', uf: S.ui.pcUf || '', cargo: S.q.pcTermo || '' }),
+  fields: [{ n: 'titulo', l: 'Concurso', req: 1, ph: 'Ex.: Prefeitura de Canoas, professor' }, { n: 'link', l: 'Endereço da página ou do edital', t: 'url' }, { n: 'cargo', l: 'Cargo' }, { n: 'uf', l: 'Estado', t: 'select', o: [['', 'Brasil'], ...Object.entries(UF)] }, { n: 'inscFim', l: 'Inscrição até', t: 'date' }, { n: 'prova', l: 'Data da prova', t: 'date' }, { n: 'vagas', l: 'Vagas' }, { n: 'salario', l: 'Salário' }, { n: 'sit', l: 'Situação', t: 'chips', o: SIT }, { n: 'obs', l: 'Observações', t: 'area' }]
+});
+
+// ---------- Notícias guardadas ----------
 const CATS = ['Banrisul', 'Banco do Brasil', 'TAE / Institutos Federais', 'Mercado Financeiro / BACEN', 'Indicadores (IBGE/Copom)'];
 const catsRadar = () => [...new Set([...CATS, ...regs('noticia').map((n) => n.category).filter(Boolean)])];
 function realce(txt, q) {
@@ -142,13 +172,12 @@ export function viewRadar() {
     .sort((a, b) => (S.ui.rOrd === 'antigas' ? 1 : -1) * (a.date || '').localeCompare(b.date || ''));
   const ind = (reg('indicadores') || {}).items || [], fontes = [...new Set(all.map((n) => n.source).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const ult = all.map((n) => n.date || '').sort().pop(), lim = S.radarN || 20;
-  return `${head('Caderno de concurso', 'Radar', 'Notícias e indicadores dos seus concursos', btnNew('noticia', 'Notícia', C))}${estudosAbas('radar')}
+  return `${head('Caderno de concurso', 'Notícias', 'Notícias guardadas e indicadores para a prova', btnNew('noticia', 'Notícia', C))}${estudosAbas('radar')}
   ${win('Indicadores', 'var(--vida)', ind.length ? `<div class="stat-grid">${ind.map((i) => `<div class="stat"><b class="menor">${esc(i.value)}</b><span>${esc(i.label)}</span>${i.note ? `<small>${esc(i.note)}</small>` : ''}</div>`).join('')}</div>` : '<p class="sub m0">Selic, IPCA e o que mais cair na prova.</p>', `<button class="icon-btn" type="button" data-act="reg" data-kind="indicadores" aria-label="Editar indicadores">${icon.edit}</button>`)}
   ${all.length ? `<div class="stat-grid"><div class="stat"><b>${all.length}</b><span>notícias</span></div><div class="stat"><b>${fontes.length}</b><span>fontes</span></div><div class="stat"><b class="menor">${dm(ult)}</b><span>mais recente</span></div></div>
   ${search('radar', 'Buscar palavra nas notícias')}${filtros('rCat', [['', 'Todas'], ...catsRadar().filter((c) => all.some((n) => n.category === c)).map((c) => [c, `${c} (${all.filter((n) => n.category === c).length})`])], C)}
   <details class="mais" ${src || de || ate || S.ui.rOrd ? 'open' : ''}><summary>Mais filtros</summary><div class="grid2">${pick('rSrc', [['', 'Todas as fontes'], ...fontes.map((f) => [f, f])], 'Fonte')}${pick('rOrd', [['', 'Mais novas primeiro'], ['antigas', 'Mais antigas primeiro']], 'Ordem')}<label class="field">De<input class="input" type="date" data-q="rDe" value="${esc(de)}"></label><label class="field">Até<input class="input" type="date" data-q="rAte" value="${esc(ate)}"></label></div></details>
-  <p class="sub m0">${plural(list.length, 'notícia', 'notícias')}</p><div class="list cards">${list.slice(0, lim).map((n) => `<article class="card"><span class="card-top"><span class="tag" style="--c:${C}">${esc(n.category || 'Outros')}</span><span class="row"><span class="due">${dm(n.date)}</span>${editBtn(n, 'Editar notícia')}</span></span><b>${safeUrl(n.url) ? `<a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener noreferrer">${realce(n.title, q)}</a>` : realce(n.title, q)}</b>${n.summary ? `<p class="desc">${realce(n.summary, q)}</p>` : ''}<span class="meta"><span>${realce(n.source, q)}</span>${(n.keywords || []).map((k) => `<span>#${realce(k, q)}</span>`).join('')}</span></article>`).join('') || empty('Nada com esses filtros.')}</div>${list.length > lim ? '<button class="dashed" type="button" data-act="radar-mais">Mostrar mais</button>' : ''}` : empty('Adicione notícias ou importe o arquivo do seu Radar de concursos.')}
-  ${win('Trazer e levar notícias', 'var(--lilac)', `<p class="sub m0">No Radar, exporte o JSON e importe aqui. O que já existe não repete.</p><div class="grid2"><label class="btn ghost sm">Importar JSON<input type="file" accept="application/json,.json" class="sr-only" data-import="radar"></label><button class="btn ghost sm" type="button" data-act="radar-export">Exportar JSON</button></div>${atalhoBtn('radar', 'Abrir o Radar de concursos')}`)}`;
+  <p class="sub m0">${plural(list.length, 'notícia', 'notícias')}</p><div class="list cards">${list.slice(0, lim).map((n) => `<article class="card"><span class="card-top"><span class="tag" style="--c:${C}">${esc(n.category || 'Outros')}</span><span class="row"><span class="due">${dm(n.date)}</span>${editBtn(n, 'Editar notícia')}</span></span><b>${safeUrl(n.url) ? `<a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener noreferrer">${realce(n.title, q)}</a>` : realce(n.title, q)}</b>${n.summary ? `<p class="desc">${realce(n.summary, q)}</p>` : ''}<span class="meta"><span>${realce(n.source, q)}</span>${(n.keywords || []).map((k) => `<span>#${realce(k, q)}</span>`).join('')}</span></article>`).join('') || empty('Nada com esses filtros.')}</div>${list.length > lim ? '<button class="dashed" type="button" data-act="radar-mais">Mostrar mais</button>' : ''}` : empty('Adicione notícias ou importe o arquivo do seu Radar de concursos.')}`;
 }
 FORMS.noticia = (n) => {
   const d = n ? { ...n, kw: (n.keywords || []).join(', ') } : { date: todayISO(), category: S.ui.rCat || CATS[0] };
@@ -181,7 +210,6 @@ export async function importRadar(d) {
   if (ind.length) await saveReg('indicadores', { ...(reg('indicadores') || { id: 'indicadores' }), items: ind.map((i) => ({ label: String(i.label || ''), value: String(i.value || ''), note: String(i.note || ''), alert: !!i.alert })) });
   return k;
 }
-export const radarImports = { radar: async (file) => { const n = await importRadar(await lerJSON(file)); toast(n ? `${plural(n, 'notícia nova', 'notícias novas')}` : 'Nenhuma notícia nova no arquivo'); } };
 
 const proj = (r) => S.projects.find((p) => p.id === r.id);
 export const concursosActions = {
@@ -194,10 +222,17 @@ export const concursosActions = {
     if (el.dataset.v === '1') { e.etapa = (e.etapa || 0) + 1; if (e.etapa >= INTERVALOS.length) e.dominado = true; else e.prox = addDays(todayISO(), INTERVALOS[e.etapa]); } else { e.etapa = 0; e.prox = addDays(todayISO(), 1); }
     await saveReg('erro', e); rerender(); toast(e.dominado ? 'Dominada!' : 'Volta em ' + dm(e.prox));
   },
+  'pc-termo': (el) => { S.q.pcTermo = S.q.pcTermo === el.dataset.v ? '' : el.dataset.v; rerender(); },
+  'achado-projeto': async (el) => {
+    const a = reg(el.dataset.id);
+    const p = await saveItem('projects', { id: uid(), name: a.titulo, color: PALETTE[S.projects.length % PALETTE.length], goal: '', examDate: a.prova || '', subjects: [], links: [], topics: [], edital: { orgao: '', cargo: a.cargo || '', banca: '', vagas: a.vagas || '', salario: a.salario || '', inscFim: a.inscFim || '', link: a.link || '', obs: a.obs || '' } });
+    Object.assign(a, { projeto: p.id, sit: 'vou' }); await saveReg('achado', a);
+    await tarefaPrazo('ed-insc-' + p.id, `Fazer inscrição: ${p.name}`, a.inscFim && a.inscFim >= todayISO() ? a.inscFim : '', false);
+    S.ui.estSub = 'edital'; go('#/projeto/' + p.id); toast('Agora está em Meus concursos');
+  },
   'tempo-ini': () => formSheet({ title: 'Vai estudar o quê?', color: C, ok: 'Iniciar', data: { projeto: umProjeto() }, fields: [campoDisc({ projeto: umProjeto() }), { n: 'projeto', l: 'Projeto', t: 'select', o: projOpts() }], onSave: async (o) => setTimer({ ...o, acc: 0, desde: Date.now() }) }),
   'tempo-pausa': () => { const t = timer(); if (!t) return; if (t.desde) { t.acc = seg(t); t.desde = 0; } else t.desde = Date.now(); setTimer(t); rerender(); },
   'tempo-fim': async () => { const t = timer(); if (!t) return; const min = Math.round(seg(t) / 60); setTimer(null); if (min < 1) { rerender(); toast('Menos de um minuto, não registrei'); return; } await saveReg('sessao', { date: todayISO(), min, projeto: t.projeto, disc: t.disc }); rerender(); toast(`${fmtTempo(min)} de estudo`); },
   'tempo-zera': async () => { if (await confirmBox('Descartar este tempo?', { ok: 'Descartar' })) { setTimer(null); rerender(); } },
-  'radar-mais': () => { S.radarN = (S.radarN || 20) + 20; rerender(); },
-  'radar-export': () => baixar(`radar-${todayISO()}.json`, JSON.stringify({ news: regs('noticia').map(({ title, source, url, date, category, summary, keywords, addedBy }) => ({ title, source, url, date, category, summary, keywords, addedBy })), indicators: (reg('indicadores') || {}).items || [] }, null, 2))
+  'radar-mais': () => { S.radarN = (S.radarN || 20) + 20; rerender(); }
 };

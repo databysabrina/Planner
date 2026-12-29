@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir sem internet e buscar atualizações quando há conexão.
-const VERSION = 'planner-v2.0.0';
+const VERSION = 'planner-v2.1.0';
 const SHELL = [
   './',
   './index.html',
@@ -15,6 +15,9 @@ const SHELL = [
   './js/regs.js',
   './js/escola.js',
   './js/concursos.js',
+  './js/estudo.js',
+  './js/cena.js',
+  './dados/banrisul.json',
   './js/cursos.js',
   './js/biblioteca.js',
   './js/financas.js',

@@ -3,13 +3,16 @@ import { esc, uid, icon, todayISO, addDays, parseISO, go } from './ui.js';
 import { S, saveItem, rerender, weekStartMon } from './core.js';
 import { regs, reg, saveReg, delReg, formSheet, simpleForm, FORMS, CAD, head, win, empty, back, bar, btnNew, editBtn, abas, filtros, search, photo, plural, norm, brDate, dm, diaReg, WD } from './regs.js';
 import { errosHoje } from './concursos.js';
+import { cena } from './cena.js';
 
 // ---------- Flor do dia ----------
 const PET = [['aula', 'Sala de aula'], ['conc', 'Concurso'], ['curs', 'Cursos'], ['leit', 'Leituras'], ['vida', 'Vida']];
-export function florHoje() {
-  const f = diaReg().flor, n = PET.filter(([k]) => f[k]).length, rev = errosHoje().length;
-  return `<section class="flor"><svg viewBox="0 0 140 160" role="img" aria-label="Flor com ${n} de 5 pétalas abertas"><path d="M70 66C74 100 64 128 70 158" fill="none" stroke="#5c9a62" stroke-width="4" stroke-linecap="round"/><path d="M69 128C48 128 38 116 36 104C54 104 66 112 69 128Z" fill="#8cc48b"/><path d="M69 142C88 142 98 130 100 119C84 119 72 126 69 142Z" fill="#a9d8a4"/>${PET.map(([k], i) => `<path class="petala" d="M70 60C46 40 50 10 70 8C90 10 94 40 70 60Z" fill="${f[k] ? `var(--${k})` : 'var(--surface)'}" stroke="var(--ink)" stroke-width="1.6" style="transform:rotate(${i * 72}deg) scale(${f[k] ? 1 : 0.72})"/>`).join('')}<circle cx="70" cy="62" r="10" fill="#f3c14b" stroke="var(--ink)" stroke-width="1.6"/></svg>
-  <div><b>${n === 5 ? 'Flor inteira! Pode descansar.' : `${plural(n, 'pétala aberta', 'pétalas abertas')} de 5`}</b><p class="sub m0">Cada registro abre uma pétala. Fez no papel? Toque no assunto.</p><div class="chips wrap">${PET.map(([k, l]) => `<button type="button" class="fchip sm" style="--c:var(--${k})" aria-pressed="${!!f[k]}" data-act="petala" data-v="${k}">${l}</button>`).join('')}</div></div></section>
+export function topoHoje(dia, texto, aviso) {
+  const f = diaReg().flor, n = PET.filter(([k]) => f[k]).length, rev = errosHoje().length, tipo = S.ui.cena === 'montanha' ? 'montanha' : 'jardim';
+  return `<section class="hero">${cena(tipo, PET.map(([k]) => f[k]))}
+  <div class="hero-t"><div><div class="path">${esc(dia)}, ${esc(texto)}</div><h1 class="h1">${esc(saudacao())}</h1></div><a class="icon-btn vidro" href="#/config" aria-label="Ajustes e backup">${icon.gear}</a></div>
+  <div class="hero-b"><span class="vidro pilula">${esc(aviso)}</span><button type="button" class="vidro pilula" data-act="cena" data-v="${tipo === 'jardim' ? 'montanha' : 'jardim'}">${tipo === 'jardim' ? 'Ver montanha' : 'Ver jardim'}</button></div></section>
+  <section class="flor"><b>${n === 5 ? 'Jardim completo! <i>Pode descansar.</i>' : `<i>${n} de 5</i> flores abertas hoje`}</b><p class="sub m0">Cada registro abre a flor do assunto. Fez no papel? Toque nela.</p><div class="canteiro">${PET.map(([k, l]) => `<button type="button" style="--c:var(--${k})" aria-pressed="${!!f[k]}" data-act="petala" data-v="${k}"><span class="flor-i" aria-hidden="true"><svg viewBox="-20 -20 40 40">${[0, 72, 144, 216, 288].map((x) => `<ellipse cy="-9" rx="6.500" ry="9" transform="rotate(${x})"/>`).join('')}<circle r="4.500"/></svg></span>${l}</button>`).join('')}</div></section>
   <div class="atalhos"><button type="button" class="btn ghost sm" data-act="go" data-v="#/busca">Buscar em tudo</button>${rev ? `<button type="button" class="btn sm" style="--c:var(--conc)" data-act="go" data-v="#/estudos/erros">${plural(rev, 'erro', 'erros')} para revisar</button>` : ''}<button type="button" class="btn ghost sm" data-act="go" data-v="#/vida">Hábitos e humor</button>${[0, 5, 6].includes(new Date().getDay()) && !reg('sem-' + weekStartMon(todayISO())) ? '<button type="button" class="btn sm" style="--c:var(--vida)" data-act="go" data-v="#/vida/semana">Fechar a semana</button>' : ''}</div>`;
 }
 export const saudacao = () => { const h = new Date().getHours(); return `${h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${S.ui.nome ? ', ' + S.ui.nome : ''}`; };
@@ -18,7 +21,7 @@ export const saudacao = () => { const h = new Date().getHours(); return `${h < 5
 const LINKS = {
   planner: [['#/hoje', 'Hoje'], ['#/agenda', 'Agenda'], ['#/tarefas', 'Tarefas'], ['#/vida', 'Hábitos e humor'], ['#/vida/listas', 'Listas'], ['#/vida/semana', 'Fechamento da semana'], ['#/financas', 'Finanças'], ['#/financas/contas', 'Contas do mês']],
   aula: [['#/escola', 'Turmas e grade'], ['#/escola/calendario', 'Calendário do bimestre'], ['#/escola/banco', 'Banco de atividades']],
-  conc: [['#/estudos', 'Projetos e editais'], ['#/estudos/radar', 'Radar de notícias'], ['#/estudos/erros', 'Fichas de erros'], ['#/estudos/questoes', 'Placar de questões'], ['#/estudos/tempo', 'Cronômetro']],
+  conc: [['#/estudos', 'Meus concursos'], ['#/estudo', 'Caderno do Banrisul'], ['#/estudos/procurar', 'Procurar concursos'], ['#/estudos/radar', 'Notícias guardadas'], ['#/estudos/erros', 'Fichas de erros'], ['#/estudos/questoes', 'Placar de questões'], ['#/estudos/tempo', 'Cronômetro']],
   curs: [['#/cursos', 'Meus cursos'], ['#/cursos/certificados', 'Certificados'], ['#/cursos/cornell', 'Resumos Cornell']],
   leit: [['#/biblioteca', 'Biblioteca'], ['#/biblioteca/sagas', 'Sagas'], ['#/biblioteca/desejos', 'Desejos'], ['#/biblioteca/ano', 'Meu ano de leitura']],
   bolso: [['#/notas', 'Anotações rápidas']]
@@ -50,7 +53,7 @@ simpleForm('indice', { novo: 'Página do caderno', editar: 'Editar página', col
 
 // ---------- Vida ----------
 const V = 'var(--vida)';
-const HUMOR = [['1', 'Difícil', '#cdb7f3'], ['2', 'Baixo', '#a9cff3'], ['3', 'Ok', '#f9df8f'], ['4', 'Bom', '#b3dcab'], ['5', 'Ótimo', '#f9b3c7']];
+const HUMOR = [['1', 'Difícil', '#cbc5ec'], ['2', 'Baixo', '#b4d0ea'], ['3', 'Ok', '#f0dc94'], ['4', 'Bom', '#b9dab0'], ['5', 'Ótimo', '#f3b9b5']];
 const rosto = (n) => `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="${HUMOR[n - 1][2]}" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="13" r="1.6" fill="currentColor"/><circle cx="20.5" cy="13" r="1.6" fill="currentColor"/><path d="${['M10.5 22.5q5.5-6 11 0', 'M11 21.5q5-3 10 0', 'M11 20.5h10', 'M11 19.5q5 4 10 0', 'M10 18q6 9 12 0z'][n - 1]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function viewVida(r) {
   const sub = r.id || '', tabs = abas('#/vida', [['', 'Hábitos e humor'], ['listas', 'Listas'], ['semana', 'Fechar a semana']], sub, V), k = 'Caderno planner';
@@ -110,6 +113,9 @@ const BUSCA = {
   letivo: ['Data da escola', (r) => [r.titulo, [brDate(r.date)]], () => '#/escola/calendario'],
   erro: ['Ficha de erro', (r) => [r.questao, [r.disc, r.certo, r.porque]], () => '#/estudos/erros'],
   noticia: ['Notícia', (r) => [r.title, [r.summary, r.source, r.category, ...(r.keywords || [])]], () => '#/estudos/radar', 'radar'],
+  achado: ['Concurso encontrado', (r) => [r.titulo, [r.cargo, r.obs]], () => '#/estudos/procurar'],
+  bnota: ['Anotação do Banrisul', (r) => [r.titulo, r.linhas], () => '#/estudo/caderno'],
+  bmapa: ['Mapa mental', (r) => [r.titulo, [r.txt]], () => '#/estudo/mapas'],
   curso: ['Curso', (r) => [r.nome, [r.inst, r.obs]], () => '#/cursos'],
   cert: ['Certificado', (r) => [r.nome, [r.inst]], () => '#/cursos/certificados'],
   cornell: ['Resumo', (r) => [r.titulo, [r.pistas, r.notas, r.resumo]], (r) => '#/cornell/' + r.id],

@@ -13,7 +13,7 @@ Tempo total: uns 10 minutos. Faça os passos 1 a 3 no computador e o passo 4 no 
 ## 2. Enviar os arquivos
 1. Descompacte o arquivo `planner.zip` no computador.
 2. Na página do repositório recém-criado, clique no link **uploading an existing file**.
-3. Abra a pasta descompactada, selecione **tudo o que está dentro dela** (`index.html`, `sw.js`, `manifest.webmanifest`, `LEIA-ME.md` e as pastas `css`, `js` e `icons`) e arraste para a página do GitHub.
+3. Abra a pasta descompactada, selecione **tudo o que está dentro dela** (`index.html`, `sw.js`, `manifest.webmanifest`, `LEIA-ME.md` e as pastas `css`, `js`, `dados` e `icons`) e arraste para a página do GitHub.
    - Arraste o **conteúdo** da pasta, não a pasta `planner` inteira. O `index.html` precisa ficar na raiz do repositório.
 4. Espere terminar o envio e clique em **Commit changes**.
 
@@ -41,16 +41,23 @@ Tempo total: uns 10 minutos. Faça os passos 1 a 3 no computador e o passo 4 no 
 Quem envia os arquivos novos ao repositório só precisa esperar 1 ou 2 minutos. No celular:
 1. **Antes de atualizar**, baixe um backup em **Hoje → engrenagem → Baixar backup agora**.
 2. Abra o app com internet, feche e abra de novo. Seus registros não são apagados.
-3. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **2.0**).
+3. Em **Hoje → engrenagem**, o rodapé mostra a versão (agora **2.1**).
 
 Para enviar arquivos pelo site do GitHub: **Add file** → **Upload files**, arraste o conteúdo da pasta e clique em **Commit changes**.
 
-## O que há na versão 2.0
+## O que há na versão 2.1
+- **Tema Jardim:** a paisagem de Hoje muda com a hora e as flores abrem conforme os registros. Há também a paisagem Montanha.
+- **Menu no celular:** o botão **Menu**, na barra de baixo, abre todas as abas.
+- **Concursos:** caderno de estudo do Banrisul (conceitos, questões comentadas, simulados, tira-dúvidas, mapas mentais, anotações e materiais), busca por concursos novos, ficha, edital em tópicos, fichas de erros, placar e cronômetro.
 - **Escola:** turmas, grade horária, planos, registro das aulas, entregas, chamada, observações, banco de atividades e calendário do bimestre.
-- **Concursos:** ficha, edital em tópicos, fichas de erros, placar de questões, cronômetro e Radar de notícias.
 - **Cadernos:** a estante que leva a Cursos, Biblioteca, Bolso, Vida, Finanças e ao índice do papel.
 
-## Trazer a biblioteca e o Radar
+A busca por concursos abre pesquisas prontas em outros sites. Ela não avisa sozinha quando sai um edital.
+
+## Trazer o progresso do Banrisul
+Abra **Concursos → Banrisul, Escriturário** e, no fim do Painel, toque em **Importar progresso**. Importar de novo não duplica nem apaga nada.
+
+## Trazer a biblioteca
 1. Guarde no aparelho o arquivo de importação que você recebeu. **Não envie esse arquivo para o GitHub**, porque o repositório é público.
 2. No app, abra **Cadernos → Leituras → Biblioteca → Importar** e escolha o arquivo.
 3. Importar de novo não duplica os livros nem apaga o que você marcou.

@@ -1,6 +1,6 @@
 // Cronogramas de estudo: projetos, disciplinas, grade semanal e links.
 import { esc, uid, icon, winBar, todayISO, addDays, parseISO, daysFromToday, safeUrl, openSheet, closeSheet, confirmBox, toast, go, clearDraft } from './ui.js';
-import { S, savePrefs, saveItem, removeItem, occurrences, rerender, PALETTE, toMin } from './core.js';
+import { S, savePrefs, saveItem, removeItem, occurrences, rerender, PALETTE, suave, toMin } from './core.js';
 import { slotRow, bar } from './regs.js';
 import { estudosAbas, fichaEdital, topicosView, pctTopicos } from './concursos.js';
 
@@ -34,24 +34,25 @@ function countdown(p) {
 // ---------------- Telas ----------------
 export function viewEstudos() {
   const list = [...S.projects].sort((a, b) => a.createdAt - b.createdAt);
-  return `<div class="head"><div><div class="path">Caderno de concurso</div><h1 class="h1">Projetos</h1></div>
-    <button class="btn sm" type="button" style="--c:var(--lilac);--s:var(--yellow)" data-act="proj-new">+ Projeto</button></div>
+  return `<div class="head"><div><div class="path">Caderno de concurso</div><h1 class="h1">Meus concursos</h1></div>
+    <button class="btn sm" type="button" style="--c:var(--lilac);--s:var(--yellow)" data-act="proj-new">+ Concurso</button></div>
   ${estudosAbas('')}
+  <button type="button" class="destaque" data-act="go" data-v="#/estudo"><span><small>Caderno de estudo</small><b>Banrisul, Escriturário</b><span>Conceitos, questões comentadas, simulados, mapas mentais e materiais</span></span></button>
   ${list.length ? '<div class="cards">' + list.map((p) => {
     const mins = weeklyMinutes(p), next = nextSession(p), cd = countdown(p);
-    return `<button type="button" class="folder" data-act="go" data-v="#/projeto/${p.id}" style="--c:${p.color}">
+    return `<button type="button" class="folder" data-act="go" data-v="#/projeto/${p.id}" style="--c:${suave(p.color)}">
       <span class="folder-tab">${esc(p.edital?.orgao || p.edital?.banca || 'Projeto')}</span>
       <span class="folder-body">
         <span class="folder-title">${esc(p.name)}</span>
         <span class="meta"><span>${(p.subjects || []).length} disciplina${(p.subjects || []).length === 1 ? '' : 's'}</span><span>${fmtHours(mins)} por semana</span>${cd ? `<span style="color:var(--t-yellow)">${esc(cd)}</span>` : ''}</span>
-        ${(p.topics || []).length ? bar(pctTopicos(p.topics), p.color, 'edital estudado') : ''}
+        ${(p.topics || []).length ? bar(pctTopicos(p.topics), suave(p.color), 'edital estudado') : ''}
         ${next ? `<span style="font-size:13px;font-weight:800;color:var(--act)">próxima: ${esc(next)}</span>` : ''}
       </span></button>`;
   }).join('') + '</div>' : `<div class="empty">Crie um projeto para cada objetivo, por exemplo <b>Concurso TAE do IF</b> ou <b>Escrita Criativa</b>.<br>Dentro dele você cadastra as disciplinas e os horários, e a grade semanal se monta sozinha.</div>`}`;
 }
 
 export function viewProjeto(p) {
-  if (!p) return `<button class="back" type="button" data-act="go" data-v="#/estudos">${icon.back}Projetos</button><div class="empty">Este projeto não existe mais.</div>`;
+  if (!p) return `<button class="back" type="button" data-act="go" data-v="#/estudos">${icon.back}Concursos</button><div class="empty">Este projeto não existe mais.</div>`;
   const sub = S.ui.estSub;
   const tabs = [['visao', 'Visão geral'], ['edital', 'Ficha'], ['topicos', 'Edital em tópicos'], ['disciplinas', 'Disciplinas'], ['grade', 'Grade'], ['links', 'Links']];
   const cd = countdown(p);
@@ -63,16 +64,16 @@ export function viewProjeto(p) {
   else if (sub === 'links') body = links(p);
   else body = grade(p);
   return `<div class="row" style="justify-content:space-between">
-    <button class="back" type="button" data-act="go" data-v="#/estudos">${icon.back}Projetos</button>
+    <button class="back" type="button" data-act="go" data-v="#/estudos">${icon.back}Concursos</button>
     <div class="row" style="gap:2px"><button class="icon-btn" type="button" data-act="proj-edit" aria-label="Editar projeto">${icon.edit}</button><button class="icon-btn" type="button" data-act="proj-del" aria-label="Excluir projeto">${icon.trash}</button></div></div>
   <div><div class="path">Projeto de estudo</div><h1 class="h1" style="font-size:30px;line-height:1.1;overflow-wrap:anywhere">${esc(p.name)}</h1></div>
   <div class="row" style="gap:8px;flex-wrap:wrap">${cd ? `<span class="pill" style="background:var(--yellow);color:var(--ink)">${esc(cd)}</span>` : ''}<span class="pill">${fmtHours(weeklyMinutes(p))} por semana</span></div>
-  <div class="chips" role="group" aria-label="Seções do projeto">${tabs.map(([id, l]) => `<button type="button" class="fchip" style="--c:${p.color}" aria-pressed="${sub === id}" data-act="est-sub" data-v="${id}">${l}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="Seções do projeto">${tabs.map(([id, l]) => `<button type="button" class="fchip" style="--c:${suave(p.color)}" aria-pressed="${sub === id}" data-act="est-sub" data-v="${id}">${l}</button>`).join('')}</div>
   ${body}`;
 }
 
 function visao(p) {
-  return `<section class="win">${winBar('Objetivo', p.color)}
+  return `<section class="win">${winBar('Objetivo', suave(p.color))}
     <div class="win-body">${p.goal ? `<p class="desc">${esc(p.goal)}</p>` : '<p class="sub" style="margin:0">Sem descrição. Toque no lápis lá em cima para escrever o objetivo.</p>'}
     ${p.examDate ? `<p class="sub" style="margin:0">Data da prova/meta: <b style="color:var(--text)">${esc(parseISO(p.examDate).toLocaleDateString('pt-BR'))}</b></p>` : ''}</div>
   </section>

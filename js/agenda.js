@@ -190,7 +190,7 @@ export function eventForm(e, date) {
     <label class="field">Data<input class="input" type="date" name="date" value="${esc(d.date)}" required></label>
     <div class="grid2"><label class="field">Início<input class="input" type="time" name="start" value="${esc(d.start)}"></label><label class="field">Fim<input class="input" type="time" name="end" value="${esc(d.end)}"></label></div>
     <p class="sub" style="margin:-4px 0 0;font-size:12px">Sem horário = evento de dia inteiro.</p>
-    <label class="check" style="min-height:40px"><input type="checkbox" name="weekly" ${d.repeat === 'weekly' ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Repetir toda semana (ex.: aulas)</span></label>
+    <label class="check" style="min-height:40px"><input type="checkbox" name="weekly" ${d.repeat === 'weekly' ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--act)"><span class="check-text">Repetir toda semana (ex.: aulas)</span></label>
     <label class="field" data-until ${d.repeat === 'weekly' ? '' : 'hidden'}>Repetir até (opcional)<input class="input" type="date" name="until" value="${esc(d.until || '')}"></label>
     <label class="field">Endereço (opcional)<input class="input" name="place" value="${esc(d.place)}" placeholder="Rua, número, bairro ou sala" autocomplete="off" ${editing ? '' : `data-draft="${dr}place"`}></label>
     <label class="field">Descrição (opcional)<textarea class="textarea" name="desc" rows="3" placeholder="Pauta, o que levar…" ${editing ? '' : `data-draft="${dr}desc"`}>${esc(d.desc)}</textarea></label>

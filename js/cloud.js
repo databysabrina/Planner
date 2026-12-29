@@ -36,7 +36,7 @@ export async function viewCloud() {
   const on = ps.permission === 'granted' && ps.subscribed;
   const chips = (k) => `<div class="chips wrap" role="group" aria-label="Avisar antes">${OFFSET_CHOICES.map(([v, l]) => `<button type="button" class="fchip sm" style="--c:var(--peach)" aria-pressed="${(p[k].offsets || []).includes(v)}" data-act="pref-offset" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const vibe = (k) => `<label class="field">Estilo<select class="input" data-pref="${k}.vibe">${VIBE_CHOICES.map(([v, l]) => `<option value="${v}" ${p[k].vibe === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label class="check" style="min-height:36px;font-size:14px"><input type="checkbox" data-pref="${k}.sticky" ${p[k].sticky ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Ficar na tela até eu tocar</span></label>`;
+    <label class="check" style="min-height:36px;font-size:14px"><input type="checkbox" data-pref="${k}.sticky" ${p[k].sticky ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--act)"><span class="check-text">Ficar na tela até eu tocar</span></label>`;
   const toggle = (path, label, checked) => `<label class="switch-row"><span>${label}</span><input type="checkbox" role="switch" data-pref="${path}" ${checked ? 'checked' : ''}></label>`;
 
   return `<section class="win">${winBar('Conta e nuvem', 'var(--blue)')}
@@ -65,7 +65,7 @@ export async function viewCloud() {
         ${p.study.on ? `<div class="field">Avisar antes${chips('study')}</div>${vibe('study')}` : ''}</div>
       <div class="pref-block" style="--c:var(--orange)">${toggle('task.on', '<b>Prazos de tarefas</b>', p.task.on)}
         ${p.task.on ? `<label class="field">Horário do aviso no dia do prazo<input class="input" type="time" data-pref="task.time" value="${esc(p.task.time)}"></label>
-        <label class="check" style="min-height:36px;font-size:14px"><input type="checkbox" data-pref="task.eve" ${p.task.eve ? 'checked' : ''} style="width:20px;height:20px;accent-color:#6a3fb0"><span class="check-text">Avisar também na véspera, às 20h</span></label>${vibe('task')}` : ''}</div>
+        <label class="check" style="min-height:36px;font-size:14px"><input type="checkbox" data-pref="task.eve" ${p.task.eve ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--act)"><span class="check-text">Avisar também na véspera, às 20h</span></label>${vibe('task')}` : ''}</div>
       <div class="pref-block" style="--c:var(--yellow)">${toggle('digest.on', '<b>Resumo do dia</b>', p.digest.on)}
         ${p.digest.on ? `<label class="field">Horário do resumo<input class="input" type="time" data-pref="digest.time" value="${esc(p.digest.time)}"></label>` : ''}</div>
       <div class="pref-block" style="--c:var(--peach)">${toggle('quiet.on', '<b>Horário de silêncio</b>', p.quiet.on)}

@@ -16,7 +16,7 @@ export const CAD = {
 // Qual pétala da flor do dia cada registro abre.
 const PETALA = {
   turma: 'aula', aula: 'aula', entrega: 'aula', chamada: 'aula', obs: 'aula', atividade: 'aula',
-  erro: 'conc', questao: 'conc', sessao: 'conc', curso: 'curs', cert: 'curs', cornell: 'curs',
+  erro: 'conc', achado: 'conc', questao: 'conc', sessao: 'conc', curso: 'curs', cert: 'curs', cornell: 'curs',
   livro: 'leit', gasto: 'vida', conta: 'vida', lista: 'vida', semana: 'vida'
 };
 
@@ -224,7 +224,6 @@ FORMS.atalhos = () => formSheet({
   title: 'Meus atalhos', data: reg('atalhos') || {},
   fields: [
     { n: 'financas', l: 'Finanças do casal', t: 'url', ph: 'https://claude.ai/…' },
-    { n: 'radar', l: 'Radar de concursos', t: 'url', ph: 'https://claude.ai/…' },
     { n: 'biblioteca', l: 'Biblioteca para visitantes', t: 'url', ph: 'https://claude.ai/…' }
   ],
   onSave: async (o) => { await saveReg('atalhos', { ...(reg('atalhos') || { id: 'atalhos' }), ...o }); }

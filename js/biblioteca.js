@@ -153,7 +153,7 @@ export const bibImports = {
     st('Lendo o arquivo…');
     try {
       const r = await importBiblioteca(await lerJSON(file), st);
-      toast(`${r.livros} livros, ${r.sagas} sagas e ${r.desejos} desejos na estante${r.news ? `, ${r.news} notícias no Radar` : ''}`);
+      toast(`${r.livros} livros, ${r.sagas} sagas e ${r.desejos} desejos na estante${r.news ? `, ${r.news} notícias guardadas` : ''}`);
       go('#/biblioteca');
     } catch (e) { st(''); throw e; }
   }

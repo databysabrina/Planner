@@ -49,7 +49,9 @@ export async function removeItem(store, id) {
 
 export const COLORS = { pessoal: 'var(--pink)', trabalho: 'var(--blue)', estudos: 'var(--lilac)', prazo: 'var(--orange)' };
 export const CAT_LABEL = { pessoal: 'Pessoal', trabalho: 'Trabalho', estudos: 'Estudos', prazo: 'Prazo' };
-export const PALETTE = ['#F9B3C7', '#A9CFF3', '#CDB7F3', '#FCC7A3', '#F9DF8F', '#B3DCAB', '#A9E0DA', '#F3B7E3'];
+export const PALETTE = ['#F3B9B5', '#B4D0EA', '#CBC5EC', '#F3CBA0', '#F0DC94', '#B9DAB0', '#A9D9CF', '#E9BBD6'];
+// Cores escolhidas em versões antigas são mais fortes: aqui ficam no tom do tema, sem mudar o que foi salvo.
+export const suave = (c) => (PALETTE.includes(c) ? c : `color-mix(in srgb, ${c} 48%, #fdfcf6)`);
 
 export const toMin = (t) => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 export const fmtMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
